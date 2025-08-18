@@ -97,7 +97,7 @@ http://127.0.0.1:5000
  
  ### ⚙️ Terminal Output
 
-![Terminal Demo](//assests/Terminal.png)
+![Terminal Demo](https://github.com/user-attachments/assets/e8341a69-7e86-43a0-8c5e-6c14491b84e8" /)
 
 ---
 
@@ -118,5 +118,6 @@ http://127.0.0.1:5000
 - Pull requests are welcome! For major changes, please open an      issue  first to discuss what you’d like to change.
 
 ---
+
 
 

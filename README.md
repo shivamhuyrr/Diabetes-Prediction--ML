@@ -92,7 +92,7 @@ http://127.0.0.1:5000
 
  ###  🖥️ User Interface
 
-![UI Demo](//assests/Ui.png)
+![UI Demo](https://github.com/user-attachments/assets/e8d2f54e-b788-4b98-93f7-ac70af23adcb" />)
 
  
  ### ⚙️ Terminal Output
@@ -118,4 +118,5 @@ http://127.0.0.1:5000
 - Pull requests are welcome! For major changes, please open an      issue  first to discuss what you’d like to change.
 
 ---
+
 

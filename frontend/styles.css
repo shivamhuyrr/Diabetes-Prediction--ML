@@ -1,23 +1,23 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
 :root {
-    --bg-app: #f6f8fc;
+    --bg-app: #f5fafa;
     --bg-card: #ffffff;
-    --bg-subtle: #f1f5f9;
-    --border-subtle: #e2e8f0;
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --text-muted: #94a3b8;
+    --bg-subtle: #edf5f6;
+    --border-subtle: #dce9eb;
+    --text-primary: #101828;
+    --text-secondary: #475467;
+    --brand-navy: #1b2a4a;
+    --brand-teal: #0e7c86;
 }
 
 html.dark {
-    --bg-app: #0b1120;
-    --bg-card: #111827;
-    --bg-subtle: #1e293b;
-    --border-subtle: #1f2937;
-    --text-primary: #f8fafc;
-    --text-secondary: #cbd5e1;
-    --text-muted: #64748b;
+    --bg-app: #09111a;
+    --bg-card: #101b27;
+    --bg-subtle: #162434;
+    --border-subtle: #1f3347;
+    --text-primary: #f2f7f9;
+    --text-secondary: #b7c9d4;
 }
 
 body {
@@ -35,16 +35,16 @@ h1, h2, h3, h4, .font-display {
     font-variant-numeric: tabular-nums;
 }
 
-/* Subtle Hero Mesh */
+/* Clinical Healthcare Hero Mesh */
 .hero-mesh {
     background:
-        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.10) 0px, transparent 50%),
-        radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.10) 0px, transparent 50%);
+        radial-gradient(at 0% 0%, rgba(14, 124, 134, 0.10) 0px, transparent 55%),
+        radial-gradient(at 100% 0%, rgba(27, 42, 74, 0.08) 0px, transparent 55%);
 }
 html.dark .hero-mesh {
     background:
-        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.18) 0px, transparent 50%),
-        radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.18) 0px, transparent 50%);
+        radial-gradient(at 0% 0%, rgba(14, 124, 134, 0.22) 0px, transparent 55%),
+        radial-gradient(at 100% 0%, rgba(56, 189, 248, 0.10) 0px, transparent 55%);
 }
 
 /* Custom Range Slider */
@@ -53,12 +53,12 @@ input[type="range"].metric-slider {
     appearance: none;
     height: 6px;
     border-radius: 9999px;
-    background: #e2e8f0;
+    background: #d7e6e8;
     outline: none;
     cursor: pointer;
 }
 html.dark input[type="range"].metric-slider {
-    background: #334155;
+    background: #23384d;
 }
 input[type="range"].metric-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
@@ -66,14 +66,14 @@ input[type="range"].metric-slider::-webkit-slider-thumb {
     width: 16px;
     height: 16px;
     border-radius: 9999px;
-    background: #2563eb;
+    background: #0e7c86;
     border: 2px solid #ffffff;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    box-shadow: 0 1px 4px rgba(16, 24, 40, 0.25);
     transition: transform 0.15s ease, background-color 0.15s ease;
 }
 input[type="range"].metric-slider::-webkit-slider-thumb:hover {
     transform: scale(1.15);
-    background: #1d4ed8;
+    background: #0b656d;
 }
 
 /* Scrollbar */
@@ -84,11 +84,11 @@ input[type="range"].metric-slider::-webkit-slider-thumb:hover {
     background: transparent;
 }
 .chat-scroll::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
+    background: #bfd5d8;
     border-radius: 9999px;
 }
 html.dark .chat-scroll::-webkit-scrollbar-thumb {
-    background: #334155;
+    background: #284056;
 }
 
 /* Animations */
@@ -111,27 +111,16 @@ html.dark .chat-scroll::-webkit-scrollbar-thumb {
     40% { transform: scale(1); opacity: 1; }
 }
 
-/* Risk gauge transition */
 #gauge-circle {
     transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
 }
 
-/* Dark mode card & border helpers */
-html.dark .surface-card {
-    background-color: var(--bg-card);
-    border-color: var(--border-subtle);
-}
-html.dark .surface-subtle {
-    background-color: var(--bg-subtle);
-    border-color: var(--border-subtle);
-}
-
-/* Print report styling */
 @media print {
     header,
     #hero-banner,
     #chatbot-container,
     #sample-profiles-bar,
+    #mode-switcher-bar,
     #form-actions,
     #bmi-helper-toggle,
     #no-print-actions,
@@ -141,7 +130,7 @@ html.dark .surface-subtle {
     }
     body {
         background: #ffffff !important;
-        color: #0f172a !important;
+        color: #101828 !important;
     }
     .print-card {
         box-shadow: none !important;

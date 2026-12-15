@@ -1,4 +1,4 @@
-// DiaCare AI Frontend Logic
+// DiaCare Clinical Frontend Logic
 
 const STORAGE_KEYS = {
     API_URL: "diacare_api_url",
@@ -7,35 +7,26 @@ const STORAGE_KEYS = {
 };
 
 const SAMPLE_PROFILES = {
+    low: { Pregnancies: 1, Glucose: 88, BloodPressure: 68, SkinThickness: 20, Insulin: 75, BMI: 22.4, DiabetesPedigreeFunction: 0.245, Age: 26 },
+    moderate: { Pregnancies: 3, Glucose: 124, BloodPressure: 82, SkinThickness: 29, Insulin: 130, BMI: 28.6, DiabetesPedigreeFunction: 0.52, Age: 39 },
+    high: { Pregnancies: 6, Glucose: 168, BloodPressure: 88, SkinThickness: 38, Insulin: 210, BMI: 36.2, DiabetesPedigreeFunction: 0.895, Age: 52 }
+};
+
+const LIFESTYLE_SAMPLES = {
     low: {
-        Pregnancies: 1,
-        Glucose: 88,
-        BloodPressure: 68,
-        SkinThickness: 20,
-        Insulin: 75,
-        BMI: 22.4,
-        DiabetesPedigreeFunction: 0.245,
-        Age: 26
+        age: 28, sex: "female", height: 165, weight: 60, waist: "normal",
+        family: "none", sugary: "rarely", active: true, produce: true, bp: false, gestational: false,
+        symptoms: []
     },
     moderate: {
-        Pregnancies: 3,
-        Glucose: 124,
-        BloodPressure: 82,
-        SkinThickness: 29,
-        Insulin: 130,
-        BMI: 28.6,
-        DiabetesPedigreeFunction: 0.52,
-        Age: 39
+        age: 44, sex: "male", height: 175, weight: 86, waist: "moderate",
+        family: "second_degree", sugary: "sometimes", active: false, produce: true, bp: false, gestational: false,
+        symptoms: ["Unexplained fatigue"]
     },
     high: {
-        Pregnancies: 6,
-        Glucose: 168,
-        BloodPressure: 88,
-        SkinThickness: 38,
-        Insulin: 210,
-        BMI: 36.2,
-        DiabetesPedigreeFunction: 0.895,
-        Age: 52
+        age: 54, sex: "female", height: 162, weight: 88, waist: "high",
+        family: "first_degree", sugary: "daily", active: false, produce: false, bp: true, gestational: true,
+        symptoms: ["Frequent urination", "Excessive thirst", "Unexplained fatigue"]
     }
 };
 
@@ -53,7 +44,7 @@ function getDefaultApiUrl() {
     const isLocal = host === "localhost" || host === "127.0.0.1" || window.location.protocol === "file:";
     return isLocal
         ? (cfg.LOCAL_API_URL || "http://127.0.0.1:5000")
-        : (cfg.PRODUCTION_API_URL || "https://diabetes-prediction-api.onrender.com");
+        : (cfg.PRODUCTION_API_URL || "https://diabetes-prediction-ml-o4zt.onrender.com");
 }
 
 function getApiBaseUrl() {
@@ -66,9 +57,9 @@ function showToast(message, type = "info") {
     const container = document.getElementById("toast-container");
     const toast = document.createElement("div");
     const colors = {
-        success: "bg-emerald-600 text-white",
-        error: "bg-rose-600 text-white",
-        info: "bg-slate-900 dark:bg-slate-800 text-white border border-slate-700"
+        success: "bg-emerald-700 text-white",
+        error: "bg-rose-700 text-white",
+        info: "bg-[#1b2a4a] text-white border border-[#2d4473]"
     };
     toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg animate-fade-up ${colors[type] || colors.info}`;
     toast.textContent = message;
@@ -105,7 +96,65 @@ function initTheme() {
     applyTheme(saved || (prefersDark ? "dark" : "light"));
 }
 
-// --- Live Metric Badges & Sliders ---
+// --- Mode Switcher (No Lab vs Lab Report) ---
+function switchScreeningMode(mode) {
+    const lsForm = document.getElementById("lifestyle-form");
+    const labForm = document.getElementById("prediction-form");
+    const btnLs = document.getElementById("mode-btn-lifestyle");
+    const btnLab = document.getElementById("mode-btn-lab");
+
+    const activeCls = "mode-switch-btn py-2 px-3 rounded-lg text-xs font-bold bg-[#1b2a4a] text-white shadow-sm transition flex items-center justify-center gap-1.5";
+    const idleCls = "mode-switch-btn py-2 px-3 rounded-lg text-xs font-semibold text-[#475467] dark:text-[#b7c9d4] hover:text-[#101828] dark:hover:text-white transition flex items-center justify-center gap-1.5";
+
+    if (mode === "lifestyle") {
+        lsForm.classList.remove("hidden");
+        labForm.classList.add("hidden");
+        btnLs.className = activeCls;
+        btnLab.className = idleCls;
+    } else {
+        labForm.classList.remove("hidden");
+        lsForm.classList.add("hidden");
+        btnLab.className = activeCls;
+        btnLs.className = idleCls;
+    }
+}
+
+// --- Lifestyle Helpers ---
+function computeLifestyleBmi() {
+    const h = parseFloat(document.getElementById("ls-height").value);
+    const w = parseFloat(document.getElementById("ls-weight").value);
+    const pill = document.getElementById("ls-bmi-pill");
+    if (h > 0 && w > 0) {
+        const bmi = Number((w / Math.pow(h / 100, 2)).toFixed(1));
+        pill.textContent = `BMI: ${bmi}`;
+        return bmi;
+    }
+    pill.textContent = "BMI: —";
+    return 24.0;
+}
+
+function applyLifestyleSample(key) {
+    const s = LIFESTYLE_SAMPLES[key];
+    if (!s) return;
+    document.getElementById("ls-age").value = s.age;
+    document.getElementById("ls-sex").value = s.sex;
+    document.getElementById("ls-height").value = s.height;
+    document.getElementById("ls-weight").value = s.weight;
+    document.getElementById("ls-waist").value = s.waist;
+    document.getElementById("ls-family").value = s.family;
+    document.getElementById("ls-sugary").value = s.sugary;
+    document.getElementById("ls-active").checked = s.active;
+    document.getElementById("ls-produce").checked = s.produce;
+    document.getElementById("ls-bp").checked = s.bp;
+    document.getElementById("ls-gestational").checked = s.gestational;
+    document.getElementById("ls-gestational-row").classList.toggle("hidden", s.sex !== "female");
+    document.querySelectorAll(".ls-symptom").forEach(cb => {
+        cb.checked = s.symptoms.includes(cb.value);
+    });
+    computeLifestyleBmi();
+}
+
+// --- Live Metric Badges & Sliders (Lab Mode) ---
 function updateLiveBadge(metric, val) {
     const badge = document.getElementById(`live-badge-${metric}`);
     if (!badge) return;
@@ -189,8 +238,8 @@ function switchTab(tabName) {
     document.querySelectorAll(".tab-nav-btn").forEach(btn => {
         const active = btn.dataset.tab === tabName;
         btn.className = active
-            ? "tab-nav-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition"
-            : "tab-nav-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition";
+            ? "tab-nav-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-[#0d1722] text-[#101828] dark:text-white shadow-sm transition"
+            : "tab-nav-btn px-4 py-1.5 rounded-lg text-sm font-medium text-[#475467] dark:text-[#b7c9d4] hover:text-[#101828] dark:hover:text-white transition";
     });
 
     if (tabName === "insights" && !datasetStatsLoaded) {
@@ -201,7 +250,6 @@ function switchTab(tabName) {
     }
 }
 
-// --- Prediction Form & Results ---
 function fillForm(values) {
     const form = document.getElementById("prediction-form");
     Object.entries(values).forEach(([key, val]) => {
@@ -230,29 +278,28 @@ function getStatusBadgeStyle(status) {
 
 function renderPredictionResult(data) {
     document.getElementById("result-empty-state").classList.add("hidden");
-    const container = document.getElementById("result-container");
-    container.classList.remove("hidden");
+    document.getElementById("result-container").classList.remove("hidden");
 
     const diabeticProb = data.confidence_scores.Diabetic * 100;
     const nonDiabeticProb = data.confidence_scores["Non-Diabetic"] * 100;
     const isDiabetic = data.prediction_label === "Diabetic";
     const tier = data.risk_tier || (isDiabetic ? "High" : "Low");
 
-    // Animate SVG gauge
     const circle = document.getElementById("gauge-circle");
     const offset = 314.16 - (314.16 * Math.min(100, Math.max(0, diabeticProb))) / 100;
     circle.style.strokeDashoffset = offset.toFixed(2);
-    circle.style.stroke = diabeticProb >= 50 ? "#e11d48" : diabeticProb >= 25 ? "#d97706" : "#10b981";
+    circle.style.stroke = diabeticProb >= 50 ? "#e11d48" : diabeticProb >= 25 ? "#d97706" : "#0e7c86";
     document.getElementById("gauge-percent").textContent = `${diabeticProb.toFixed(1)}%`;
 
-    // Confidence split bar
     document.getElementById("bar-non-diabetic").style.width = `${nonDiabeticProb.toFixed(1)}%`;
     document.getElementById("bar-diabetic").style.width = `${diabeticProb.toFixed(1)}%`;
-    document.getElementById("label-non-diabetic").textContent = `Non-Diabetic: ${nonDiabeticProb.toFixed(1)}%`;
-    document.getElementById("label-diabetic").textContent = `Diabetic: ${diabeticProb.toFixed(1)}%`;
+    document.getElementById("label-non-diabetic").textContent = `Lower Risk: ${nonDiabeticProb.toFixed(1)}%`;
+    document.getElementById("label-diabetic").textContent = `Elevated Risk: ${diabeticProb.toFixed(1)}%`;
 
     const outcomeBadge = document.getElementById("outcome-badge");
-    outcomeBadge.textContent = data.prediction_label;
+    outcomeBadge.textContent = data.screening_mode === "lifestyle_no_lab"
+        ? (isDiabetic ? "Elevated Screening Risk" : "Lower Screening Risk")
+        : data.prediction_label;
     outcomeBadge.className = isDiabetic
         ? "px-3 py-1 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300"
         : "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300";
@@ -263,14 +310,24 @@ function renderPredictionResult(data) {
         tier === "Very High" || tier === "High" ? "High" : tier === "Moderate" ? "Borderline" : "Normal"
     )}`;
 
+    const lsBadge = document.getElementById("lifestyle-points-badge");
+    if (data.lifestyle_score !== undefined) {
+        lsBadge.textContent = `CDC/FINDRISC Score: ${data.lifestyle_score} / ${data.max_lifestyle_score} pts`;
+        lsBadge.classList.remove("hidden");
+    } else {
+        lsBadge.classList.add("hidden");
+    }
+
     document.getElementById("result-headline").textContent = isDiabetic
         ? "Elevated Diabetes Risk Detected"
         : "Lower Diabetes Risk Profile";
-    document.getElementById("result-subtext").textContent = isDiabetic
-        ? "Several metabolic markers suggest elevated risk. Review the flagged factors and consider confirmatory lab screening."
-        : "Your current profile leans Non-Diabetic. Keep tracking key markers and maintaining healthy habits.";
 
-    // Priority-sort feature breakdown (High -> Borderline/Elevated -> Normal)
+    document.getElementById("result-subtext").textContent = data.screening_mode === "lifestyle_no_lab"
+        ? "Combined CDC/ADA/FINDRISC lifestyle scoring with XGBoost proxy estimation. Confirm with an HbA1c or fasting glucose test if elevated."
+        : (isDiabetic
+            ? "Several clinical lab markers suggest elevated risk. Consider scheduling confirmatory HbA1c or fasting glucose testing."
+            : "Your clinical lab profile leans Non-Diabetic. Continue routine preventive checkups.");
+
     const priorityOrder = { High: 0, Borderline: 1, Elevated: 1, Normal: 2 };
     const sortedFeatures = [...(data.feature_analysis || [])].sort(
         (a, b) => (priorityOrder[a.status] ?? 3) - (priorityOrder[b.status] ?? 3)
@@ -280,26 +337,25 @@ function renderPredictionResult(data) {
     grid.innerHTML = "";
     sortedFeatures.forEach(item => {
         const card = document.createElement("div");
-        card.className = "p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40";
+        card.className = "p-3.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434]/60";
         card.innerHTML = `
             <div class="flex items-center justify-between gap-2 mb-1">
-                <span class="text-xs font-bold text-slate-800 dark:text-slate-200">${escapeHtml(item.feature)}</span>
+                <span class="text-xs font-bold text-[#101828] dark:text-slate-200">${escapeHtml(item.feature)}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadgeStyle(item.status)}">${escapeHtml(item.status)}</span>
             </div>
-            <p class="text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">${escapeHtml(String(item.value))} <span class="text-xs font-normal text-slate-500 dark:text-slate-400">${escapeHtml(item.unit)}</span></p>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">${escapeHtml(item.note)}</p>
+            <p class="text-sm font-extrabold text-[#101828] dark:text-white tabular-nums">${escapeHtml(String(item.value))} <span class="text-xs font-normal text-[#475467] dark:text-[#94a3b8]">${escapeHtml(item.unit)}</span></p>
+            <p class="text-[11px] text-[#475467] dark:text-[#94a3b8] mt-0.5 leading-snug">${escapeHtml(item.note)}</p>
         `;
         grid.appendChild(card);
     });
 
-    // Interactive Recommendations
     const recList = document.getElementById("recommendations-list");
     recList.innerHTML = "";
     (data.recommendations || []).forEach(rec => {
         const li = document.createElement("li");
         li.className = "flex items-start gap-2.5";
         li.innerHTML = `
-            <input type="checkbox" class="mt-1 rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+            <input type="checkbox" class="mt-1 rounded border-[#bfd5d8] accent-[#0e7c86] cursor-pointer">
             <span>${escapeHtml(rec)}</span>
         `;
         recList.appendChild(li);
@@ -312,8 +368,8 @@ function renderPredictionResult(data) {
 function getChartColors() {
     const isDark = document.documentElement.classList.contains("dark");
     return {
-        text: isDark ? "#cbd5e1" : "#475569",
-        grid: isDark ? "#1e293b" : "#f1f5f9"
+        text: isDark ? "#b7c9d4" : "#475467",
+        grid: isDark ? "#1f3347" : "#edf5f6"
     };
 }
 
@@ -330,7 +386,7 @@ function renderFeatureImportanceChart(importances) {
             datasets: [{
                 label: "Weight (%)",
                 data: importances.map(i => Number((i.importance * 100).toFixed(1))),
-                backgroundColor: "#4f46e5",
+                backgroundColor: "#0e7c86",
                 borderRadius: 6
             }]
         },
@@ -368,7 +424,7 @@ async function loadDatasetStats() {
                 labels: ["Non-Diabetic", "Diabetic"],
                 datasets: [{
                     data: [stats.non_diabetic_count || 0, stats.diabetic_count || 0],
-                    backgroundColor: ["#10b981", "#f43f5e"],
+                    backgroundColor: ["#0e7c86", "#e11d48"],
                     borderWidth: 0
                 }]
             },
@@ -388,18 +444,8 @@ async function loadDatasetStats() {
             data: {
                 labels: metrics,
                 datasets: [
-                    {
-                        label: "Non-Diabetic Avg",
-                        data: metrics.map(m => avg.non_diabetic?.[m] || 0),
-                        backgroundColor: "#10b981",
-                        borderRadius: 6
-                    },
-                    {
-                        label: "Diabetic Avg",
-                        data: metrics.map(m => avg.diabetic?.[m] || 0),
-                        backgroundColor: "#f43f5e",
-                        borderRadius: 6
-                    }
+                    { label: "Non-Diabetic Avg", data: metrics.map(m => avg.non_diabetic?.[m] || 0), backgroundColor: "#0e7c86", borderRadius: 6 },
+                    { label: "Diabetic Avg", data: metrics.map(m => avg.diabetic?.[m] || 0), backgroundColor: "#e11d48", borderRadius: 6 }
                 ]
             },
             options: {
@@ -419,23 +465,15 @@ async function loadDatasetStats() {
     }
 }
 
-// --- History (localStorage) ---
+// --- History ---
 function getHistory() {
-    try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || "[]");
-    } catch {
-        return [];
-    }
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || "[]"); }
+    catch { return []; }
 }
 
 function saveToHistory(patientData, predictionData) {
     const history = getHistory();
-    history.unshift({
-        id: Date.now(),
-        timestamp: new Date().toLocaleString(),
-        patient: patientData,
-        prediction: predictionData
-    });
+    history.unshift({ id: Date.now(), timestamp: new Date().toLocaleString(), patient: patientData, prediction: predictionData });
     localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history.slice(0, 20)));
     updateHistoryBadge();
 }
@@ -448,7 +486,7 @@ function renderHistory() {
     const container = document.getElementById("history-list");
     const history = getHistory();
     if (!history.length) {
-        container.innerHTML = `<p class="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">No assessments saved yet. Run a prediction to record history.</p>`;
+        container.innerHTML = `<p class="text-sm text-[#475467] dark:text-[#94a3b8] py-8 text-center">No assessments saved yet. Run a screening to record history.</p>`;
         return;
     }
 
@@ -456,31 +494,36 @@ function renderHistory() {
     history.forEach(entry => {
         const prob = (entry.prediction.confidence_scores.Diabetic * 100).toFixed(1);
         const isDiabetic = entry.prediction.prediction_label === "Diabetic";
+        const isLifestyle = entry.prediction.screening_mode === "lifestyle_no_lab";
         const row = document.createElement("div");
-        row.className = "p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition";
+        row.className = "p-4 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#f5fafa] dark:hover:bg-[#162434]/50 transition";
         row.innerHTML = `
             <div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isDiabetic ? "bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300" : "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"}">
                         ${escapeHtml(entry.prediction.prediction_label)} (${prob}%)
                     </span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4]">
+                        ${isLifestyle ? "No-Lab Lifestyle" : "Lab Report"}
+                    </span>
                     <span class="text-xs text-slate-400">${escapeHtml(entry.timestamp)}</span>
                 </div>
-                <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5 tabular-nums">
-                    Glucose: <strong>${entry.patient.Glucose}</strong> | BMI: <strong>${entry.patient.BMI}</strong> | BP: <strong>${entry.patient.BloodPressure}</strong> | Age: <strong>${entry.patient.Age}</strong>
+                <p class="text-xs text-[#475467] dark:text-[#94a3b8] mt-1.5 tabular-nums">
+                    ${isLifestyle
+                        ? `Age: <strong>${entry.patient.age}</strong> | BMI: <strong>${entry.patient.bmi}</strong> | Lifestyle Score: <strong>${entry.prediction.lifestyle_score ?? "—"}/${entry.prediction.max_lifestyle_score ?? 20}</strong>`
+                        : `Glucose: <strong>${entry.patient.Glucose}</strong> | BMI: <strong>${entry.patient.BMI}</strong> | BP: <strong>${entry.patient.BloodPressure}</strong> | Age: <strong>${entry.patient.Age}</strong>`}
                 </p>
             </div>
-            <button class="load-history-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 shrink-0 transition">
-                Load &amp; View
+            <button class="load-history-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] hover:opacity-90 shrink-0 transition">
+                View Result
             </button>
         `;
         row.querySelector(".load-history-btn").addEventListener("click", () => {
-            fillForm(entry.patient);
             lastPatientData = entry.patient;
             lastPrediction = entry.prediction;
+            if (!isLifestyle) fillForm(entry.patient);
             renderPredictionResult(entry.prediction);
             switchTab("predictor");
-            showToast("Loaded assessment from history", "info");
         });
         container.appendChild(row);
     });
@@ -492,11 +535,11 @@ function resetChatWelcome() {
     const container = document.getElementById("chat-messages");
     container.innerHTML = `
         <div class="flex items-start gap-2.5">
-            <div class="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 mt-0.5">
+            <div class="w-7 h-7 rounded-full bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] flex items-center justify-center shrink-0 mt-0.5">
                 <i data-lucide="bot" class="w-3.5 h-3.5"></i>
             </div>
-            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 shadow-sm">
-                Hi! I'm <strong>DiaCare AI</strong>. Ask me about your prediction result, glucose/BMI ranges, diet tips, or how the XGBoost model works.
+            <div class="bg-white dark:bg-[#101b27] border border-[#dce9eb] dark:border-[#1f3347] rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs sm:text-sm text-[#101828] dark:text-slate-200 shadow-sm">
+                Hi! I'm <strong>DiaCare AI</strong>. Ask me about your screening result, symptoms, nutrition, or what lab tests to discuss with a doctor.
             </div>
         </div>
     `;
@@ -506,8 +549,8 @@ function resetChatWelcome() {
 function formatChatMarkdown(text) {
     let safe = escapeHtml(text);
     safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-    safe = safe.replace(/`([^`]+)`/g, '<code class="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded text-[11px]">$1</code>');
-    safe = safe.replace(/^### (.+)$/gm, '<div class="font-bold text-slate-900 dark:text-white mt-1 mb-1">$1</div>');
+    safe = safe.replace(/`([^`]+)`/g, '<code class="bg-[#edf5f6] dark:bg-[#162434] px-1 py-0.5 rounded text-[11px]">$1</code>');
+    safe = safe.replace(/^### (.+)$/gm, '<div class="font-bold text-[#101828] dark:text-white mt-1 mb-1">$1</div>');
     safe = safe.replace(/^- (.+)$/gm, '<div class="flex gap-1.5 ml-1"><span>•</span><span>$1</span></div>');
     safe = safe.replace(/\n/g, "<br>");
     return safe;
@@ -519,14 +562,14 @@ function appendChatMessage(role, text) {
 
     if (role === "user") {
         wrapper.className = "flex justify-end";
-        wrapper.innerHTML = `<div class="max-w-[82%] bg-blue-600 text-white rounded-2xl rounded-tr-sm px-3.5 py-2 text-xs sm:text-sm shadow-sm">${escapeHtml(text)}</div>`;
+        wrapper.innerHTML = `<div class="max-w-[82%] bg-[#1b2a4a] text-white rounded-2xl rounded-tr-sm px-3.5 py-2 text-xs sm:text-sm shadow-sm">${escapeHtml(text)}</div>`;
     } else {
         wrapper.className = "flex items-start gap-2.5";
         wrapper.innerHTML = `
-            <div class="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 mt-0.5">
+            <div class="w-7 h-7 rounded-full bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] flex items-center justify-center shrink-0 mt-0.5">
                 <i data-lucide="bot" class="w-3.5 h-3.5"></i>
             </div>
-            <div class="max-w-[85%] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 shadow-sm leading-relaxed">${formatChatMarkdown(text)}</div>
+            <div class="max-w-[85%] bg-white dark:bg-[#101b27] border border-[#dce9eb] dark:border-[#1f3347] rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs sm:text-sm text-[#101828] dark:text-slate-200 shadow-sm leading-relaxed">${formatChatMarkdown(text)}</div>
         `;
     }
 
@@ -541,10 +584,10 @@ function showTypingIndicator() {
     el.id = "chat-typing-indicator";
     el.className = "flex items-center gap-2.5";
     el.innerHTML = `
-        <div class="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
+        <div class="w-7 h-7 rounded-full bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] flex items-center justify-center shrink-0">
             <i data-lucide="bot" class="w-3.5 h-3.5"></i>
         </div>
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-3.5 py-2.5 flex gap-1">
+        <div class="bg-white dark:bg-[#101b27] border border-[#dce9eb] dark:border-[#1f3347] rounded-2xl px-3.5 py-2.5 flex gap-1">
             <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
             <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
             <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
@@ -562,7 +605,7 @@ function renderChatSuggestions(suggestions) {
     suggestions.forEach(q => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "chat-chip shrink-0 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950 hover:text-blue-700 dark:hover:text-blue-300 text-[11px] font-medium text-slate-700 dark:text-slate-300 transition";
+        btn.className = "chat-chip shrink-0 px-2.5 py-1 rounded-full bg-[#edf5f6] dark:bg-[#162434] hover:bg-[#eef8f9] text-[11px] font-medium text-[#101828] dark:text-slate-300 transition";
         btn.textContent = q;
         btn.addEventListener("click", () => sendChatMessage(q));
         bar.appendChild(btn);
@@ -623,8 +666,79 @@ document.addEventListener("DOMContentLoaded", () => {
     updateHistoryBadge();
     checkBackendHealth();
     resetChatWelcome();
+    computeLifestyleBmi();
 
-    // Bind sliders
+    // Mode switcher
+    document.getElementById("mode-btn-lifestyle").addEventListener("click", () => switchScreeningMode("lifestyle"));
+    document.getElementById("mode-btn-lab").addEventListener("click", () => switchScreeningMode("lab"));
+
+    // Lifestyle live BMI & sex toggle
+    document.getElementById("ls-height").addEventListener("input", computeLifestyleBmi);
+    document.getElementById("ls-weight").addEventListener("input", computeLifestyleBmi);
+    document.getElementById("ls-sex").addEventListener("change", (e) => {
+        document.getElementById("ls-gestational-row").classList.toggle("hidden", e.target.value !== "female");
+    });
+    document.querySelectorAll(".ls-sample-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            applyLifestyleSample(btn.dataset.lsProfile);
+            showToast(`Loaded ${btn.textContent.trim()} profile`, "info");
+        });
+    });
+
+    // Lifestyle form submit
+    document.getElementById("lifestyle-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errBanner = document.getElementById("ls-error-banner");
+        const btn = document.getElementById("ls-submit-btn");
+        errBanner.classList.add("hidden");
+
+        const bmi = computeLifestyleBmi();
+        const symptoms = Array.from(document.querySelectorAll(".ls-symptom:checked")).map(cb => cb.value);
+        const payload = {
+            age: parseFloat(document.getElementById("ls-age").value),
+            sex: document.getElementById("ls-sex").value,
+            bmi,
+            waist_risk: document.getElementById("ls-waist").value,
+            family_history: document.getElementById("ls-family").value,
+            sugary_drinks: document.getElementById("ls-sugary").value,
+            physically_active: document.getElementById("ls-active").checked,
+            daily_produce: document.getElementById("ls-produce").checked,
+            high_blood_pressure: document.getElementById("ls-bp").checked,
+            gestational_diabetes: document.getElementById("ls-gestational").checked,
+            symptoms
+        };
+
+        btn.disabled = true;
+        btn.innerHTML = `<span>Analyzing Lifestyle...</span>`;
+        const slowTimer = setTimeout(() => { btn.innerHTML = `<span>Waking Render API...</span>`; }, 3000);
+
+        try {
+            const res = await fetch(`${getApiBaseUrl()}/predict-lifestyle`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || `Server error (${res.status})`);
+
+            lastPatientData = payload;
+            lastPrediction = data;
+            renderPredictionResult(data);
+            saveToHistory(payload, data);
+            showToast("Lifestyle screening complete", "success");
+        } catch (err) {
+            errBanner.textContent = err.message || "Could not connect to the screening server.";
+            errBanner.classList.remove("hidden");
+            showToast("Screening request failed", "error");
+        } finally {
+            clearTimeout(slowTimer);
+            btn.disabled = false;
+            btn.innerHTML = `<i data-lucide="stethoscope" class="w-4 h-4"></i><span>Run No-Lab Risk Screening</span>`;
+            if (window.lucide) lucide.createIcons();
+        }
+    });
+
+    // Lab Mode sliders
     bindSliderAndInput("glucose", "glucose-slider", "Glucose");
     bindSliderAndInput("bmi", "bmi-slider", "BMI");
     bindSliderAndInput("blood-pressure", "bp-slider", "BloodPressure");
@@ -640,13 +754,13 @@ document.addEventListener("DOMContentLoaded", () => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
-    // Sample profile buttons
+    // Lab sample profile buttons
     document.querySelectorAll(".sample-profile-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             const profile = SAMPLE_PROFILES[btn.dataset.profile];
             if (profile) {
                 fillForm(profile);
-                showToast(`Loaded ${btn.textContent.trim()} sample profile`, "info");
+                showToast(`Loaded ${btn.textContent.trim()} lab profile`, "info");
             }
         });
     });
@@ -668,22 +782,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Reset button
+    // Reset lab form
     document.getElementById("reset-form-btn").addEventListener("click", () => {
         document.getElementById("prediction-form").reset();
         document.getElementById("form-error-banner").classList.add("hidden");
         ["Glucose", "BMI", "BloodPressure"].forEach(m => updateLiveBadge(m, NaN));
     });
 
-    // Ctrl+Enter shortcut
-    document.getElementById("prediction-form").addEventListener("keydown", (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-            e.preventDefault();
-            document.getElementById("prediction-form").requestSubmit();
-        }
-    });
-
-    // Form submit
+    // Lab form submit
     document.getElementById("prediction-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const errorBanner = document.getElementById("form-error-banner");
@@ -692,15 +798,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const formData = new FormData(e.target);
         const payload = {};
-        for (const [k, v] of formData.entries()) {
-            payload[k] = parseFloat(v);
-        }
+        for (const [k, v] of formData.entries()) payload[k] = parseFloat(v);
 
         submitBtn.disabled = true;
         submitBtn.innerHTML = `<span>Analyzing...</span>`;
-        const slowTimer = setTimeout(() => {
-            submitBtn.innerHTML = `<span>Waking Render API...</span>`;
-        }, 3000);
+        const slowTimer = setTimeout(() => { submitBtn.innerHTML = `<span>Waking Render API...</span>`; }, 3000);
 
         try {
             const res = await fetch(`${getApiBaseUrl()}/predict`, {
@@ -715,28 +817,27 @@ document.addEventListener("DOMContentLoaded", () => {
             lastPrediction = data;
             renderPredictionResult(data);
             saveToHistory(payload, data);
-            showToast("Risk assessment complete", "success");
+            showToast("Lab risk assessment complete", "success");
         } catch (err) {
-            errorBanner.textContent = err.message || "Could not connect to the prediction server. If hosted on Render free tier, it may be waking up (~30s).";
+            errorBanner.textContent = err.message || "Could not connect to the prediction server.";
             errorBanner.classList.remove("hidden");
             showToast("Prediction request failed", "error");
         } finally {
             clearTimeout(slowTimer);
             submitBtn.disabled = false;
-            submitBtn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Analyze Risk</span>`;
+            submitBtn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Analyze Lab Risk</span>`;
             if (window.lucide) lucide.createIcons();
         }
     });
 
-    // Print, Copy & Ask AI buttons
+    // Print, Copy & Ask AI
     document.getElementById("print-report-btn").addEventListener("click", () => window.print());
     document.getElementById("copy-report-btn").addEventListener("click", async () => {
         if (!lastPrediction || !lastPatientData) return;
         const prob = (lastPrediction.confidence_scores.Diabetic * 100).toFixed(1);
         const summary = [
-            `DiaCare AI Screening Summary`,
-            `Outcome: ${lastPrediction.prediction_label} (${prob}% Diabetic Risk, ${lastPrediction.risk_tier} Tier)`,
-            `Metrics: Glucose=${lastPatientData.Glucose}, BMI=${lastPatientData.BMI}, BP=${lastPatientData.BloodPressure}, Age=${lastPatientData.Age}`,
+            `DiaCare Clinical Screening Summary`,
+            `Outcome: ${lastPrediction.prediction_label} (${prob}% Risk, ${lastPrediction.risk_tier} Tier)`,
             `Recommendations: ${(lastPrediction.recommendations || []).join(" | ")}`
         ].join("\n");
         try {

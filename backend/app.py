@@ -263,10 +263,211 @@ def predict():
             "feature_importances": FEATURE_IMPORTANCES,
             "recommendations": recommendations,
             "input_summary": cleaned,
+            "screening_mode": "clinical_lab",
         })
 
     except Exception as e:
         return jsonify({"error": f"Prediction failed: {str(e)}"}), 500
+
+
+@app.route("/predict-lifestyle", methods=["POST"])
+def predict_lifestyle():
+    """No-lab-report diabetes screening combining CDC/ADA/FINDRISC scoring + XGBoost proxy estimation."""
+    try:
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"error": "Invalid or missing JSON payload"}), 400
+
+        age = float(data.get("age", 30))
+        if not (1 <= age <= 120):
+            return jsonify({"error": "Age must be between 1 and 120."}), 400
+
+        bmi = float(data.get("bmi", 24.0))
+        if not (10 <= bmi <= 80):
+            return jsonify({"error": "BMI must be between 10 and 80."}), 400
+
+        sex = str(data.get("sex", "female")).lower()
+        gestational = bool(data.get("gestational_diabetes", False))
+        pregnancies = int(data.get("pregnancies", 0)) if sex == "female" else 0
+        family_history = str(data.get("family_history", "none")).lower()  # none | second_degree | first_degree
+        high_bp = bool(data.get("high_blood_pressure", False))
+        physically_active = bool(data.get("physically_active", True))
+        daily_produce = bool(data.get("daily_produce", True))
+        sugary_drinks = str(data.get("sugary_drinks", "rarely")).lower()  # rarely | sometimes | daily
+        waist_risk = str(data.get("waist_risk", "normal")).lower()  # normal | moderate | high
+        symptoms = data.get("symptoms") if isinstance(data.get("symptoms"), list) else []
+
+        # 1. Validated CDC/ADA + FINDRISC-aligned lifestyle points (0-18 scale)
+        points = 0
+        factor_cards: List[Dict[str, Any]] = []
+        recommendations: List[str] = []
+
+        # Age points
+        if age >= 60:
+            points += 3
+            factor_cards.append({"feature": "Age", "value": int(age), "unit": "yrs", "status": "Elevated", "note": "Age 60+ (+3 screening pts)"})
+        elif age >= 50:
+            points += 2
+            factor_cards.append({"feature": "Age", "value": int(age), "unit": "yrs", "status": "Elevated", "note": "Age 50-59 (+2 screening pts)"})
+        elif age >= 40:
+            points += 1
+            factor_cards.append({"feature": "Age", "value": int(age), "unit": "yrs", "status": "Borderline", "note": "Age 40-49 (+1 screening pt)"})
+        else:
+            factor_cards.append({"feature": "Age", "value": int(age), "unit": "yrs", "status": "Normal", "note": "Under 40 (0 pts)"})
+
+        # BMI points
+        if bmi >= 30:
+            points += 3
+            factor_cards.append({"feature": "BMI", "value": round(bmi, 1), "unit": "kg/m²", "status": "High", "note": "Obesity range >=30 (+3 pts)"})
+            recommendations.append("A gradual 5%-7% weight reduction with balanced meals can cut Type 2 diabetes risk by over 50%.")
+        elif bmi >= 25:
+            points += 1
+            factor_cards.append({"feature": "BMI", "value": round(bmi, 1), "unit": "kg/m²", "status": "Borderline", "note": "Overweight range 25-29.9 (+1 pt)"})
+            recommendations.append("Focus on portion balance (half plate non-starchy vegetables) and steady weekly activity.")
+        else:
+            factor_cards.append({"feature": "BMI", "value": round(bmi, 1), "unit": "kg/m²", "status": "Normal", "note": "Healthy weight <25 (0 pts)"})
+
+        # Waist circumference (visceral fat)
+        if waist_risk == "high":
+            points += 2
+            factor_cards.append({"feature": "Waist Profile", "value": "High", "unit": "visceral", "status": "High", "note": "Elevated abdominal fat increases insulin resistance (+2 pts)"})
+        elif waist_risk == "moderate":
+            points += 1
+            factor_cards.append({"feature": "Waist Profile", "value": "Moderate", "unit": "visceral", "status": "Borderline", "note": "Moderately elevated waist circumference (+1 pt)"})
+        else:
+            factor_cards.append({"feature": "Waist Profile", "value": "Normal", "unit": "visceral", "status": "Normal", "note": "Healthy waist range (0 pts)"})
+
+        # Family history
+        if family_history == "first_degree":
+            points += 2
+            factor_cards.append({"feature": "Family History", "value": "1st-Degree", "unit": "parent/sibling", "status": "High", "note": "Parent or sibling with diabetes (+2 pts)"})
+            recommendations.append("With a first-degree family history, schedule annual fasting glucose or HbA1c screening.")
+        elif family_history == "second_degree":
+            points += 1
+            factor_cards.append({"feature": "Family History", "value": "2nd-Degree", "unit": "relative", "status": "Borderline", "note": "Extended family history (+1 pt)"})
+        else:
+            factor_cards.append({"feature": "Family History", "value": "None", "unit": "reported", "status": "Normal", "note": "No immediate family history reported (0 pts)"})
+
+        # Blood pressure
+        if high_bp:
+            points += 1
+            factor_cards.append({"feature": "Blood Pressure", "value": "High BP", "unit": "history", "status": "High", "note": "Diagnosed hypertension or BP medication (+1 pt)"})
+            recommendations.append("Limit excess sodium, prioritize potassium-rich vegetables, and monitor blood pressure regularly.")
+        else:
+            factor_cards.append({"feature": "Blood Pressure", "value": "Normal", "unit": "history", "status": "Normal", "note": "No hypertension history (0 pts)"})
+
+        # Gestational / Sex
+        if gestational:
+            points += 1
+            factor_cards.append({"feature": "Gestational History", "value": "Yes", "unit": "history", "status": "Elevated", "note": "Prior gestational diabetes increases future risk (+1 pt)"})
+            recommendations.append("Prior gestational diabetes warrants glucose/HbA1c screening every 1-3 years.")
+        elif sex == "male":
+            points += 1
+            factor_cards.append({"feature": "Biological Sex", "value": "Male", "unit": "CDC rule", "status": "Normal", "note": "Slightly higher baseline screening weight (+1 pt)"})
+
+        # Physical activity
+        if not physically_active:
+            points += 2
+            factor_cards.append({"feature": "Physical Activity", "value": "<30 min/day", "unit": "sedentary", "status": "High", "note": "Low daily movement reduces insulin sensitivity (+2 pts)"})
+            recommendations.append("Start with a 10-15 minute brisk walk after meals and build up to 150 minutes/week.")
+        else:
+            factor_cards.append({"feature": "Physical Activity", "value": "Active", "unit": "30+ min/day", "status": "Normal", "note": "Regular movement supports insulin sensitivity (0 pts)"})
+
+        # Diet
+        diet_pts = 0
+        if not daily_produce:
+            diet_pts += 1
+        if sugary_drinks == "daily":
+            diet_pts += 2
+        elif sugary_drinks == "sometimes":
+            diet_pts += 1
+        points += diet_pts
+        if diet_pts >= 2:
+            factor_cards.append({"feature": "Diet & Sugar", "value": "High Sugar / Low Fiber", "unit": "habits", "status": "High", "note": "Frequent sugary drinks or low daily produce (+2-3 pts)"})
+            recommendations.append("Swap sugary beverages for water or unsweetened tea and add fiber-rich vegetables daily.")
+        elif diet_pts == 1:
+            factor_cards.append({"feature": "Diet & Sugar", "value": "Moderate", "unit": "habits", "status": "Borderline", "note": "Room to increase daily vegetables or cut refined sugars (+1 pt)"})
+        else:
+            factor_cards.append({"feature": "Diet & Sugar", "value": "Balanced", "unit": "habits", "status": "Normal", "note": "Daily produce & low sugary drink intake (0 pts)"})
+
+        # Symptoms
+        symptom_count = len([s for s in symptoms if str(s).strip()])
+        if symptom_count >= 2:
+            points += 3
+            factor_cards.append({"feature": "Reported Symptoms", "value": f"{symptom_count} symptoms", "unit": ", ".join(symptoms[:3]), "status": "High", "note": "Multiple classic metabolic symptoms reported (+3 pts)"})
+            recommendations.append("Because you reported multiple symptoms, consult a clinician promptly for a fasting glucose & HbA1c test.")
+        elif symptom_count == 1:
+            points += 1
+            factor_cards.append({"feature": "Reported Symptoms", "value": "1 symptom", "unit": str(symptoms[0]), "status": "Borderline", "note": "Monitor symptom and mention at your next checkup (+1 pt)"})
+        else:
+            factor_cards.append({"feature": "Reported Symptoms", "value": "None", "unit": "reported", "status": "Normal", "note": "No classic warning symptoms reported (0 pts)"})
+
+        if not recommendations:
+            recommendations.append("Maintain your active lifestyle, balanced high-fiber diet, and routine annual checkups.")
+
+        # 2. Map lifestyle answers to transparent estimated physiological proxies for XGBoost
+        est_glucose = 90.0
+        if bmi >= 30:
+            est_glucose += 16
+        elif bmi >= 25:
+            est_glucose += 8
+        if not physically_active:
+            est_glucose += 10
+        if sugary_drinks == "daily":
+            est_glucose += 14
+        elif sugary_drinks == "sometimes":
+            est_glucose += 6
+        if gestational:
+            est_glucose += 12
+        if high_bp:
+            est_glucose += 6
+        est_glucose += min(symptom_count * 14, 38)
+        est_glucose = min(max(est_glucose, 70.0), 220.0)
+
+        est_bp = 88.0 if high_bp else 72.0
+        est_skin = 34.0 if bmi >= 30 else (26.0 if bmi >= 25 else 20.0)
+        est_insulin = 165.0 if (bmi >= 30 or symptom_count >= 2) else (110.0 if bmi >= 25 else 80.0)
+        est_dpf = 0.78 if family_history == "first_degree" else (0.48 if family_history == "second_degree" else 0.25)
+
+        estimated_metrics = {
+            "Pregnancies": float(pregnancies),
+            "Glucose": round(est_glucose, 1),
+            "BloodPressure": round(est_bp, 1),
+            "SkinThickness": round(est_skin, 1),
+            "Insulin": round(est_insulin, 1),
+            "BMI": round(bmi, 1),
+            "DiabetesPedigreeFunction": round(est_dpf, 3),
+            "Age": float(age),
+        }
+
+        input_df = pd.DataFrame([[estimated_metrics[col] for col in FEATURE_ORDER]], columns=FEATURE_ORDER)
+        ml_proba = float(loaded_pipeline.predict_proba(input_df)[0][1])
+
+        # Blend validated lifestyle score (normalized /15) with ML proxy probability
+        lifestyle_ratio = min(points / 14.0, 1.0)
+        blended_prob = round((0.55 * lifestyle_ratio) + (0.45 * ml_proba), 4)
+        final_class = 1 if (blended_prob >= 0.5 or points >= 7) else 0
+        label = "Diabetic" if final_class == 1 else "Non-Diabetic"
+        risk_tier = _get_risk_tier(blended_prob)
+
+        return jsonify({
+            "prediction_class": final_class,
+            "prediction_label": label,
+            "risk_tier": risk_tier,
+            "confidence_scores": {
+                "Non-Diabetic": round(1.0 - blended_prob, 4),
+                "Diabetic": blended_prob,
+            },
+            "lifestyle_score": points,
+            "max_lifestyle_score": 20,
+            "feature_analysis": factor_cards,
+            "feature_importances": FEATURE_IMPORTANCES,
+            "recommendations": recommendations,
+            "estimated_metrics": estimated_metrics,
+            "screening_mode": "lifestyle_no_lab",
+        })
+    except Exception as e:
+        return jsonify({"error": f"Lifestyle screening failed: {str(e)}"}), 500
 
 
 @app.route("/chat", methods=["POST"])

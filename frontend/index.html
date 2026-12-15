@@ -3,71 +3,81 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DiaCare AI — Diabetes Risk Prediction &amp; Health Assistant</title>
+    <title>DiaCare Clinical — Diabetes Screening &amp; Health Assistant</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = { darkMode: 'class' };
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: { 900: '#1b2a4a', 800: '#243760' },
+                        tealmed: { 600: '#0e7c86', 700: '#0b656d', 50: '#eef8f9' }
+                    }
+                }
+            }
+        };
     </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="styles.css">
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#0e7c86] selection:text-white">
 
     <!-- Toast Container -->
     <div id="toast-container" class="fixed top-20 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Top Navigation -->
-    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-[#0d1722]/90 backdrop-blur-md border-b border-[#dce9eb] dark:border-[#1f3347]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
             <!-- Brand -->
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-                    <i data-lucide="activity" class="w-5 h-5"></i>
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1b2a4a] to-[#0e7c86] flex items-center justify-center text-white shadow-md shadow-[#0e7c86]/20">
+                    <i data-lucide="heart-pulse" class="w-5 h-5"></i>
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h1 class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">DiaCare AI</h1>
-                        <span class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800">XGBoost</span>
+                        <h1 class="text-lg font-extrabold tracking-tight text-[#101828] dark:text-white leading-none">DiaCare Clinical</h1>
+                        <span class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] border border-[#cde6e9] dark:border-[#1e4d55]">ADA / XGBoost</span>
                     </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Clinical Screening &amp; Metabolic Assistant</p>
+                    <p class="text-xs text-[#475467] dark:text-[#94a3b8] mt-0.5">Preventive Diabetes Screening &amp; Health Assistant</p>
                 </div>
             </div>
 
             <!-- Desktop Navigation Tabs -->
-            <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
-                <button data-tab="predictor" class="tab-nav-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition">
-                    Risk Predictor
+            <nav class="hidden md:flex items-center gap-1 bg-[#edf5f6] dark:bg-[#162434] p-1 rounded-xl border border-[#dce9eb] dark:border-[#1f3347]">
+                <button data-tab="predictor" class="tab-nav-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-[#0d1722] text-[#101828] dark:text-white shadow-sm transition">
+                    Risk Screening
                 </button>
-                <button data-tab="insights" class="tab-nav-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
-                    Dataset &amp; Insights
+                <button data-tab="insights" class="tab-nav-btn px-4 py-1.5 rounded-lg text-sm font-medium text-[#475467] dark:text-[#b7c9d4] hover:text-[#101828] dark:hover:text-white transition">
+                    Clinical Guide &amp; Stats
                 </button>
-                <button data-tab="history" class="tab-nav-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
-                    History <span id="history-count-badge" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 tabular-nums">0</span>
+                <button data-tab="history" class="tab-nav-btn px-4 py-1.5 rounded-lg text-sm font-medium text-[#475467] dark:text-[#b7c9d4] hover:text-[#101828] dark:hover:text-white transition">
+                    History <span id="history-count-badge" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-[#dce9eb] dark:bg-[#1f3347] text-[#1b2a4a] dark:text-[#cbd5e1] tabular-nums">0</span>
                 </button>
             </nav>
 
             <!-- Right Controls -->
             <div class="flex items-center gap-2">
-                <div id="api-status-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                <div id="api-status-pill" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-[#edf5f6] dark:bg-[#162434] text-[#475467] dark:text-[#b7c9d4] border border-[#dce9eb] dark:border-[#1f3347]">
                     <span id="api-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                     <span id="api-status-text" class="hidden sm:inline">Checking API...</span>
                 </div>
-                <button id="theme-toggle-btn" title="Toggle Dark/Light Mode" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <button id="theme-toggle-btn" title="Toggle Dark/Light Mode" class="p-2 rounded-xl text-[#475467] dark:text-[#b7c9d4] hover:text-[#101828] dark:hover:text-white hover:bg-[#edf5f6] dark:hover:bg-[#162434] transition">
                     <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4"></i>
                     <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 hidden"></i>
                 </button>
-                <button id="open-api-modal-btn" title="Configure Backend URL" class="p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <button id="open-api-modal-btn" title="Configure Backend URL" class="p-2 rounded-xl text-[#475467] dark:text-[#b7c9d4] hover:text-[#101828] dark:hover:text-white hover:bg-[#edf5f6] dark:hover:bg-[#162434] transition">
                     <i data-lucide="settings" class="w-4 h-4"></i>
                 </button>
             </div>
         </div>
 
         <!-- Mobile Tabs -->
-        <div class="md:hidden flex border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-3 py-1.5 gap-1">
-            <button data-tab="predictor" class="tab-nav-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">Predictor</button>
-            <button data-tab="insights" class="tab-nav-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400">Insights</button>
-            <button data-tab="history" class="tab-nav-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400">History</button>
+        <div class="md:hidden flex border-t border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#0d1722] px-3 py-1.5 gap-1">
+            <button data-tab="predictor" class="tab-nav-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#162434] text-[#101828] dark:text-white shadow-sm">Screening</button>
+            <button data-tab="insights" class="tab-nav-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-[#475467] dark:text-[#b7c9d4]">Guide &amp; Stats</button>
+            <button data-tab="history" class="tab-nav-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-[#475467] dark:text-[#b7c9d4]">History</button>
         </div>
     </header>
 
@@ -75,32 +85,32 @@
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
         <!-- Hero Strip -->
-        <div id="hero-banner" class="hero-mesh rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm">
+        <div id="hero-banner" class="hero-mesh rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] bg-white dark:bg-[#101b27] p-5 sm:p-6 shadow-sm">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                 <div class="space-y-1.5 max-w-2xl">
-                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60">
-                        <i data-lucide="shield-alert" class="w-3 h-3"></i>
-                        <span>Educational &amp; Screening Tool — Not a Medical Diagnosis</span>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] border border-[#cde6e9] dark:border-[#1e4d55]">
+                        <i data-lucide="shield-check" class="w-3 h-3"></i>
+                        <span>Educational Screening Tool • Validated CDC/ADA &amp; XGBoost Pipeline</span>
                     </div>
-                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                        Instant Diabetes Risk Assessment &amp; Explainable Insights
+                    <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[#101828] dark:text-white">
+                        Diabetes Risk Screening — With or Without a Lab Report
                     </h2>
-                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                        Adjust clinical parameters with live range feedback, compare against dataset benchmarks, and chat with <strong>DiaCare AI</strong> for personalized guidance.
+                    <p class="text-xs sm:text-sm text-[#475467] dark:text-[#b7c9d4] leading-relaxed">
+                        Don't have blood test numbers? Use our <strong>No-Lab Lifestyle &amp; Symptom Check</strong> modeled on CDC/ADA &amp; FINDRISC clinical guidelines. Have lab results? Switch to <strong>Lab Report Mode</strong> for full 8-metric XGBoost analysis.
                     </p>
                 </div>
                 <div class="grid grid-cols-3 gap-2.5 shrink-0 text-center">
-                    <div class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60">
-                        <div class="text-xs font-bold text-blue-600 dark:text-blue-400">1. Input</div>
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400">8 Metrics</div>
+                    <div class="px-3 py-2.5 rounded-xl bg-[#f5fafa] dark:bg-[#162434] border border-[#dce9eb] dark:border-[#1f3347]">
+                        <div class="text-xs font-bold text-[#0e7c86] dark:text-[#5eead4]">No Lab Needed</div>
+                        <div class="text-[11px] text-[#475467] dark:text-[#94a3b8]">Lifestyle &amp; Symptoms</div>
                     </div>
-                    <div class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60">
-                        <div class="text-xs font-bold text-indigo-600 dark:text-indigo-400">2. Analyze</div>
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400">XGBoost ML</div>
+                    <div class="px-3 py-2.5 rounded-xl bg-[#f5fafa] dark:bg-[#162434] border border-[#dce9eb] dark:border-[#1f3347]">
+                        <div class="text-xs font-bold text-[#1b2a4a] dark:text-[#93c5fd]">Lab Mode</div>
+                        <div class="text-[11px] text-[#475467] dark:text-[#94a3b8]">8 Clinical Metrics</div>
                     </div>
-                    <div class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60">
-                        <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">3. Discuss</div>
-                        <div class="text-[11px] text-slate-500 dark:text-slate-400">DiaCare AI</div>
+                    <div class="px-3 py-2.5 rounded-xl bg-[#f5fafa] dark:bg-[#162434] border border-[#dce9eb] dark:border-[#1f3347]">
+                        <div class="text-xs font-bold text-emerald-700 dark:text-emerald-400">DiaCare AI</div>
+                        <div class="text-[11px] text-[#475467] dark:text-[#94a3b8]">Guided Q&amp;A</div>
                     </div>
                 </div>
             </div>
@@ -109,44 +119,193 @@
         <!-- TAB 1: PREDICTOR -->
         <section id="tab-predictor" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-            <!-- Left Column: Interactive Input Form -->
-            <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 print-card">
-                <div class="flex items-center justify-between mb-4">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Patient Health Metrics</h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Live clinical range indicators update as you type</p>
-                    </div>
-                    <span class="hidden sm:inline-block text-[11px] font-medium text-slate-400">Ctrl+Enter to run</span>
+            <!-- Left Column: Dual-Mode Screening Form -->
+            <div class="lg:col-span-5 bg-white dark:bg-[#101b27] rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm p-6 print-card">
+
+                <!-- Mode Switcher -->
+                <div id="mode-switcher-bar" class="mb-5 p-1 rounded-xl bg-[#edf5f6] dark:bg-[#162434] border border-[#dce9eb] dark:border-[#1f3347] grid grid-cols-2 gap-1">
+                    <button type="button" id="mode-btn-lifestyle" class="mode-switch-btn py-2 px-3 rounded-lg text-xs font-bold bg-[#1b2a4a] text-white shadow-sm transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+                        <span>No Lab Report</span>
+                    </button>
+                    <button type="button" id="mode-btn-lab" class="mode-switch-btn py-2 px-3 rounded-lg text-xs font-semibold text-[#475467] dark:text-[#b7c9d4] hover:text-[#101828] dark:hover:text-white transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
+                        <span>Have Lab Report</span>
+                    </button>
                 </div>
 
-                <!-- Sample Profiles -->
-                <div id="sample-profiles-bar" class="mb-5">
-                    <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Load Sample Profile</span>
+                <!-- MODE A: LIFESTYLE & SYMPTOMS (NO LAB REPORT) -->
+                <form id="lifestyle-form" class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-[#101828] dark:text-white">Lifestyle &amp; Symptom Check</h3>
+                            <p class="text-xs text-[#475467] dark:text-[#94a3b8]">Answer simple questions — no blood test required</p>
+                        </div>
+                    </div>
+
+                    <!-- Quick Lifestyle Samples -->
                     <div class="grid grid-cols-3 gap-2">
-                        <button type="button" data-profile="low" class="sample-profile-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition">
-                            Low Risk
+                        <button type="button" data-ls-profile="low" class="ls-sample-btn px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100 transition">
+                            Healthy Habits
                         </button>
-                        <button type="button" data-profile="moderate" class="sample-profile-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition">
-                            Borderline
+                        <button type="button" data-ls-profile="moderate" class="ls-sample-btn px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 transition">
+                            Moderate Risk
                         </button>
-                        <button type="button" data-profile="high" class="sample-profile-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition">
-                            High Risk
+                        <button type="button" data-ls-profile="high" class="ls-sample-btn px-2 py-1.5 rounded-xl text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 transition">
+                            Symptom Alert
                         </button>
                     </div>
-                </div>
 
-                <form id="prediction-form" class="space-y-4">
+                    <!-- Age & Sex -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="ls-age" class="block text-xs font-semibold text-[#101828] dark:text-slate-200 mb-1">Age (years)</label>
+                            <input type="number" id="ls-age" min="1" max="120" value="32" required
+                                class="w-full px-3 py-2 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm tabular-nums focus:ring-2 focus:ring-[#0e7c86] outline-none">
+                        </div>
+                        <div>
+                            <label for="ls-sex" class="block text-xs font-semibold text-[#101828] dark:text-slate-200 mb-1">Biological Sex</label>
+                            <select id="ls-sex" class="w-full px-3 py-2 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm focus:ring-2 focus:ring-[#0e7c86] outline-none">
+                                <option value="female">Female</option>
+                                <option value="male">Male</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Height & Weight -> Auto BMI -->
+                    <div class="p-3.5 rounded-xl bg-[#f5fafa] dark:bg-[#162434] border border-[#dce9eb] dark:border-[#1f3347] space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-[#101828] dark:text-slate-200">Body Measurements (Auto-calculates BMI)</span>
+                            <span id="ls-bmi-pill" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] tabular-nums">BMI: 24.2</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label for="ls-height" class="block text-[11px] text-[#475467] dark:text-[#94a3b8] mb-1">Height (cm)</label>
+                                <input type="number" id="ls-height" min="100" max="240" value="168" required
+                                    class="w-full px-3 py-1.5 rounded-lg border border-[#dce9eb] dark:border-[#1f3347] bg-white dark:bg-[#101b27] text-sm tabular-nums focus:ring-2 focus:ring-[#0e7c86] outline-none">
+                            </div>
+                            <div>
+                                <label for="ls-weight" class="block text-[11px] text-[#475467] dark:text-[#94a3b8] mb-1">Weight (kg)</label>
+                                <input type="number" id="ls-weight" min="25" max="250" step="0.5" value="68" required
+                                    class="w-full px-3 py-1.5 rounded-lg border border-[#dce9eb] dark:border-[#1f3347] bg-white dark:bg-[#101b27] text-sm tabular-nums focus:ring-2 focus:ring-[#0e7c86] outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="ls-waist" class="block text-[11px] text-[#475467] dark:text-[#94a3b8] mb-1">Waist Circumference (Visceral Fat)</label>
+                            <select id="ls-waist" class="w-full px-3 py-1.5 rounded-lg border border-[#dce9eb] dark:border-[#1f3347] bg-white dark:bg-[#101b27] text-xs focus:ring-2 focus:ring-[#0e7c86] outline-none">
+                                <option value="normal">Normal (Men &lt;37 in / Women &lt;31 in)</option>
+                                <option value="moderate">Moderate (Men 37–40 in / Women 31–35 in)</option>
+                                <option value="high">High (Men &gt;40 in / Women &gt;35 in)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Family History & BP -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="ls-family" class="block text-xs font-semibold text-[#101828] dark:text-slate-200 mb-1">Family History of Diabetes</label>
+                            <select id="ls-family" class="w-full px-3 py-2 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-xs focus:ring-2 focus:ring-[#0e7c86] outline-none">
+                                <option value="none">No known history</option>
+                                <option value="second_degree">Grandparent / Aunt / Uncle</option>
+                                <option value="first_degree">Parent or Sibling</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ls-sugary" class="block text-xs font-semibold text-[#101828] dark:text-slate-200 mb-1">Sugary Drinks / Sweets</label>
+                            <select id="ls-sugary" class="w-full px-3 py-2 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-xs focus:ring-2 focus:ring-[#0e7c86] outline-none">
+                                <option value="rarely">Rarely / Never</option>
+                                <option value="sometimes">A few times a week</option>
+                                <option value="daily">Daily</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Yes/No Health & Lifestyle Toggles -->
+                    <div class="space-y-2">
+                        <label class="flex items-center justify-between p-2.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] cursor-pointer">
+                            <span class="text-xs font-medium text-[#101828] dark:text-slate-200">30+ min physical activity most days?</span>
+                            <input type="checkbox" id="ls-active" checked class="w-4 h-4 accent-[#0e7c86] rounded">
+                        </label>
+                        <label class="flex items-center justify-between p-2.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] cursor-pointer">
+                            <span class="text-xs font-medium text-[#101828] dark:text-slate-200">Eat vegetables or fruits every day?</span>
+                            <input type="checkbox" id="ls-produce" checked class="w-4 h-4 accent-[#0e7c86] rounded">
+                        </label>
+                        <label class="flex items-center justify-between p-2.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] cursor-pointer">
+                            <span class="text-xs font-medium text-[#101828] dark:text-slate-200">Ever diagnosed with high blood pressure?</span>
+                            <input type="checkbox" id="ls-bp" class="w-4 h-4 accent-[#0e7c86] rounded">
+                        </label>
+                        <label id="ls-gestational-row" class="flex items-center justify-between p-2.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] cursor-pointer">
+                            <span class="text-xs font-medium text-[#101828] dark:text-slate-200">History of gestational diabetes?</span>
+                            <input type="checkbox" id="ls-gestational" class="w-4 h-4 accent-[#0e7c86] rounded">
+                        </label>
+                    </div>
+
+                    <!-- Symptoms Checklist -->
+                    <div>
+                        <span class="block text-xs font-semibold text-[#101828] dark:text-slate-200 mb-2">Any of these recent symptoms? (Optional)</span>
+                        <div class="flex flex-wrap gap-2" id="ls-symptoms-group">
+                            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-[11px] font-medium cursor-pointer">
+                                <input type="checkbox" value="Frequent urination" class="ls-symptom accent-[#0e7c86]"> Frequent urination
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-[11px] font-medium cursor-pointer">
+                                <input type="checkbox" value="Excessive thirst" class="ls-symptom accent-[#0e7c86]"> Excessive thirst
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-[11px] font-medium cursor-pointer">
+                                <input type="checkbox" value="Unexplained fatigue" class="ls-symptom accent-[#0e7c86]"> Fatigue
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-[11px] font-medium cursor-pointer">
+                                <input type="checkbox" value="Blurred vision" class="ls-symptom accent-[#0e7c86]"> Blurred vision
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-[11px] font-medium cursor-pointer">
+                                <input type="checkbox" value="Slow-healing cuts" class="ls-symptom accent-[#0e7c86]"> Slow-healing cuts
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="ls-error-banner" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium"></div>
+
+                    <button type="submit" id="ls-submit-btn" class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-[#1b2a4a] to-[#0e7c86] hover:opacity-95 text-white font-semibold text-sm px-4 py-3 rounded-xl shadow-md shadow-[#0e7c86]/20 transition active:scale-[0.99]">
+                        <i data-lucide="stethoscope" class="w-4 h-4"></i>
+                        <span>Run No-Lab Risk Screening</span>
+                    </button>
+                </form>
+
+                <!-- MODE B: CLINICAL LAB REPORT (8 METRICS) -->
+                <form id="prediction-form" class="hidden space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-[#101828] dark:text-white">Lab Report Metrics (XGBoost)</h3>
+                            <p class="text-xs text-[#475467] dark:text-[#94a3b8]">Live clinical range indicators update as you type</p>
+                        </div>
+                    </div>
+
+                    <!-- Sample Profiles -->
+                    <div id="sample-profiles-bar">
+                        <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Load Sample Lab Profile</span>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" data-profile="low" class="sample-profile-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100 transition">
+                                Low Risk
+                            </button>
+                            <button type="button" data-profile="moderate" class="sample-profile-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 transition">
+                                Borderline
+                            </button>
+                            <button type="button" data-profile="high" class="sample-profile-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70 hover:bg-rose-100 transition">
+                                High Risk
+                            </button>
+                        </div>
+                    </div>
+
                     <!-- Primary Slider-backed Metrics -->
-                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/60 space-y-3">
+                    <div class="p-3.5 rounded-xl bg-[#f5fafa] dark:bg-[#162434] border border-[#dce9eb] dark:border-[#1f3347] space-y-3">
                         <!-- Glucose -->
                         <div>
                             <div class="flex items-center justify-between mb-1">
-                                <label for="glucose" class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                                <label for="glucose" class="text-xs font-semibold text-[#101828] dark:text-slate-200 flex items-center gap-1.5">
                                     Glucose (mg/dL)
                                     <span id="live-badge-Glucose" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">—</span>
                                 </label>
                                 <input type="number" id="glucose" name="Glucose" min="0" max="400" step="1" placeholder="120" required
-                                    class="w-20 px-2 py-1 text-right rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold tabular-nums focus:ring-2 focus:ring-blue-500 outline-none">
+                                    class="w-20 px-2 py-1 text-right rounded-lg border border-[#dce9eb] dark:border-[#1f3347] bg-white dark:bg-[#101b27] text-xs font-bold tabular-nums focus:ring-2 focus:ring-[#0e7c86] outline-none">
                             </div>
                             <input type="range" id="glucose-slider" min="40" max="260" step="1" value="120" class="metric-slider w-full">
                             <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
@@ -158,12 +317,12 @@
                         <div>
                             <div class="flex items-center justify-between mb-1">
                                 <div class="flex items-center gap-1.5">
-                                    <label for="bmi" class="text-xs font-semibold text-slate-700 dark:text-slate-200">BMI (kg/m²)</label>
+                                    <label for="bmi" class="text-xs font-semibold text-[#101828] dark:text-slate-200">BMI (kg/m²)</label>
                                     <span id="live-badge-BMI" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">—</span>
-                                    <button type="button" id="bmi-helper-toggle" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline ml-1">Calc</button>
+                                    <button type="button" id="bmi-helper-toggle" class="text-[11px] font-semibold text-[#0e7c86] dark:text-[#5eead4] hover:underline ml-1">Calc</button>
                                 </div>
                                 <input type="number" id="bmi" name="BMI" min="0" max="80" step="0.1" placeholder="28.1" required
-                                    class="w-20 px-2 py-1 text-right rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold tabular-nums focus:ring-2 focus:ring-blue-500 outline-none">
+                                    class="w-20 px-2 py-1 text-right rounded-lg border border-[#dce9eb] dark:border-[#1f3347] bg-white dark:bg-[#101b27] text-xs font-bold tabular-nums focus:ring-2 focus:ring-[#0e7c86] outline-none">
                             </div>
                             <input type="range" id="bmi-slider" min="14" max="55" step="0.1" value="28.1" class="metric-slider w-full">
                             <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
@@ -172,16 +331,16 @@
                         </div>
 
                         <!-- Inline BMI Calculator Drawer -->
-                        <div id="bmi-calculator-box" class="hidden p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2 shadow-sm">
+                        <div id="bmi-calculator-box" class="hidden p-3 rounded-xl bg-white dark:bg-[#101b27] border border-[#dce9eb] dark:border-[#1f3347] space-y-2 shadow-sm">
                             <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Quick BMI Calculator</span>
+                                <span class="text-xs font-bold text-[#101828] dark:text-slate-200">Quick BMI Calculator</span>
                                 <button type="button" id="bmi-calc-close" class="text-xs text-slate-400 hover:text-slate-600">Close</button>
                             </div>
                             <div class="grid grid-cols-2 gap-2">
-                                <input type="number" id="bmi-height" placeholder="Height (cm)" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-800">
-                                <input type="number" id="bmi-weight" placeholder="Weight (kg)" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 dark:bg-slate-800">
+                                <input type="number" id="bmi-height" placeholder="Height (cm)" class="px-2.5 py-1.5 text-xs rounded-lg border border-[#dce9eb] dark:border-[#1f3347] dark:bg-[#162434]">
+                                <input type="number" id="bmi-weight" placeholder="Weight (kg)" class="px-2.5 py-1.5 text-xs rounded-lg border border-[#dce9eb] dark:border-[#1f3347] dark:bg-[#162434]">
                             </div>
-                            <button type="button" id="bmi-apply-btn" class="w-full py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition">
+                            <button type="button" id="bmi-apply-btn" class="w-full py-1.5 rounded-lg bg-[#0e7c86] text-white text-xs font-semibold hover:bg-[#0b656d] transition">
                                 Calculate &amp; Apply BMI
                             </button>
                         </div>
@@ -189,12 +348,12 @@
                         <!-- Blood Pressure -->
                         <div>
                             <div class="flex items-center justify-between mb-1">
-                                <label for="blood-pressure" class="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                                <label for="blood-pressure" class="text-xs font-semibold text-[#101828] dark:text-slate-200 flex items-center gap-1.5">
                                     Blood Pressure (mm Hg)
                                     <span id="live-badge-BloodPressure" class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">—</span>
                                 </label>
                                 <input type="number" id="blood-pressure" name="BloodPressure" min="0" max="220" step="1" placeholder="72" required
-                                    class="w-20 px-2 py-1 text-right rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold tabular-nums focus:ring-2 focus:ring-blue-500 outline-none">
+                                    class="w-20 px-2 py-1 text-right rounded-lg border border-[#dce9eb] dark:border-[#1f3347] bg-white dark:bg-[#101b27] text-xs font-bold tabular-nums focus:ring-2 focus:ring-[#0e7c86] outline-none">
                             </div>
                             <input type="range" id="bp-slider" min="40" max="130" step="1" value="72" class="metric-slider w-full">
                             <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
@@ -206,49 +365,43 @@
                     <!-- Remaining 5 Clinical Fields -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label for="age" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Age (years)</label>
+                            <label for="age" class="block text-xs font-semibold text-[#101828] dark:text-slate-300 mb-1">Age (years)</label>
                             <input type="number" id="age" name="Age" min="1" max="120" step="1" placeholder="e.g., 35" required
-                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm tabular-nums focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full px-3 py-2 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm tabular-nums focus:ring-2 focus:ring-[#0e7c86] outline-none">
                         </div>
-
                         <div>
-                            <label for="pregnancies" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Pregnancies</label>
+                            <label for="pregnancies" class="block text-xs font-semibold text-[#101828] dark:text-slate-300 mb-1">Pregnancies</label>
                             <input type="number" id="pregnancies" name="Pregnancies" min="0" max="20" step="1" placeholder="e.g., 2" required
-                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm tabular-nums focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full px-3 py-2 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm tabular-nums focus:ring-2 focus:ring-[#0e7c86] outline-none">
                         </div>
-
                         <div>
-                            <label for="insulin" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" title="2-Hour serum insulin (mu U/ml)">Insulin (mu U/ml)</label>
+                            <label for="insulin" class="block text-xs font-semibold text-[#101828] dark:text-slate-300 mb-1">Insulin (mu U/ml)</label>
                             <input type="number" id="insulin" name="Insulin" min="0" max="1000" step="1" placeholder="e.g., 94" required
-                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm tabular-nums focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full px-3 py-2 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm tabular-nums focus:ring-2 focus:ring-[#0e7c86] outline-none">
                         </div>
-
                         <div>
-                            <label for="skin-thickness" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" title="Triceps skin fold thickness (mm)">Skin Thickness (mm)</label>
+                            <label for="skin-thickness" class="block text-xs font-semibold text-[#101828] dark:text-slate-300 mb-1">Skin Thickness (mm)</label>
                             <input type="number" id="skin-thickness" name="SkinThickness" min="0" max="120" step="1" placeholder="e.g., 23" required
-                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm tabular-nums focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full px-3 py-2 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm tabular-nums focus:ring-2 focus:ring-[#0e7c86] outline-none">
                         </div>
-
                         <div class="sm:col-span-2">
                             <div class="flex items-center justify-between mb-1">
-                                <label for="dpf" class="text-xs font-semibold text-slate-700 dark:text-slate-300">Diabetes Pedigree Function</label>
+                                <label for="dpf" class="text-xs font-semibold text-[#101828] dark:text-slate-300">Diabetes Pedigree Function</label>
                                 <span class="text-[11px] text-slate-400">Family history score (0.08 – 2.42)</span>
                             </div>
                             <input type="number" id="dpf" name="DiabetesPedigreeFunction" min="0" max="5" step="0.001" placeholder="e.g., 0.351" required
-                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm tabular-nums focus:ring-2 focus:ring-blue-500 outline-none">
+                                class="w-full px-3 py-2 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm tabular-nums focus:ring-2 focus:ring-[#0e7c86] outline-none">
                         </div>
                     </div>
 
-                    <!-- Error Banner -->
                     <div id="form-error-banner" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium"></div>
 
-                    <!-- Submit & Reset -->
                     <div id="form-actions" class="flex gap-3 pt-1">
-                        <button type="submit" id="predict-submit-btn" class="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-sm px-4 py-3 rounded-xl shadow-md shadow-blue-500/20 transition active:scale-[0.99]">
+                        <button type="submit" id="predict-submit-btn" class="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-[#1b2a4a] to-[#0e7c86] hover:opacity-95 text-white font-semibold text-sm px-4 py-3 rounded-xl shadow-md shadow-[#0e7c86]/20 transition">
                             <i data-lucide="sparkles" class="w-4 h-4"></i>
-                            <span>Analyze Risk</span>
+                            <span>Analyze Lab Risk</span>
                         </button>
-                        <button type="button" id="reset-form-btn" class="px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold transition">
+                        <button type="button" id="reset-form-btn" class="px-4 py-3 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] text-[#475467] dark:text-[#b7c9d4] hover:bg-[#edf5f6] dark:hover:bg-[#162434] text-sm font-semibold transition">
                             Reset
                         </button>
                     </div>
@@ -259,13 +412,13 @@
             <div class="lg:col-span-7 space-y-6">
 
                 <!-- Empty State -->
-                <div id="result-empty-state" class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 sm:p-12 text-center">
-                    <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950 dark:to-indigo-950 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4 border border-blue-100 dark:border-blue-900">
-                        <i data-lucide="heart-pulse" class="w-8 h-8"></i>
+                <div id="result-empty-state" class="bg-white dark:bg-[#101b27] rounded-2xl border border-dashed border-[#bfd5d8] dark:border-[#284056] p-10 sm:p-12 text-center">
+                    <div class="w-16 h-16 mx-auto rounded-2xl bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] flex items-center justify-center mb-4 border border-[#cde6e9] dark:border-[#1e4d55]">
+                        <i data-lucide="stethoscope" class="w-8 h-8"></i>
                     </div>
-                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Ready for Clinical Risk Screening</h3>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mt-1.5">
-                        Enter your 8 health metrics or choose a <strong>Sample Profile</strong> on the left to generate an interactive risk gauge, benchmark comparison, and personalized care plan.
+                    <h3 class="text-lg font-bold text-[#101828] dark:text-white">Ready for Your Screening Assessment</h3>
+                    <p class="text-sm text-[#475467] dark:text-[#b7c9d4] max-w-md mx-auto mt-1.5">
+                        Complete the <strong>No-Lab Lifestyle &amp; Symptom Check</strong> on the left (or switch to <strong>Have Lab Report</strong>) to view your risk gauge, factor breakdown, and personalized care plan.
                     </p>
                 </div>
 
@@ -273,18 +426,18 @@
                 <div id="result-container" class="hidden space-y-6 animate-fade-up">
 
                     <!-- Summary Card with Gauge -->
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 print-card">
+                    <div class="bg-white dark:bg-[#101b27] rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm p-6 print-card">
                         <div class="flex flex-col sm:flex-row items-center gap-6">
                             <!-- SVG Gauge -->
                             <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
                                 <svg class="w-36 h-36 -rotate-90" viewBox="0 0 120 120">
-                                    <circle cx="60" cy="60" r="50" class="stroke-slate-200 dark:stroke-slate-800" stroke-width="10" fill="none"></circle>
-                                    <circle id="gauge-circle" cx="60" cy="60" r="50" stroke="#2563eb" stroke-width="10" fill="none"
+                                    <circle cx="60" cy="60" r="50" class="stroke-[#edf5f6] dark:stroke-[#1f3347]" stroke-width="10" fill="none"></circle>
+                                    <circle id="gauge-circle" cx="60" cy="60" r="50" stroke="#0e7c86" stroke-width="10" fill="none"
                                         stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
                                 </svg>
                                 <div class="absolute inset-0 flex flex-col items-center justify-center">
-                                    <span id="gauge-percent" class="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">0%</span>
-                                    <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Diabetic Risk</span>
+                                    <span id="gauge-percent" class="text-2xl font-extrabold text-[#101828] dark:text-white tabular-nums">0%</span>
+                                    <span class="text-[11px] font-medium text-[#475467] dark:text-[#94a3b8]">Risk Score</span>
                                 </div>
                             </div>
 
@@ -293,32 +446,33 @@
                                 <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-2">
                                     <span id="outcome-badge" class="px-3 py-1 rounded-full text-xs font-bold">Outcome</span>
                                     <span id="risk-tier-badge" class="px-3 py-1 rounded-full text-xs font-semibold">Risk Tier</span>
+                                    <span id="lifestyle-points-badge" class="hidden px-3 py-1 rounded-full text-xs font-semibold bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] border border-[#cde6e9] dark:border-[#1e4d55] tabular-nums"></span>
                                 </div>
-                                <h3 id="result-headline" class="text-xl font-extrabold text-slate-900 dark:text-white">Assessment Complete</h3>
-                                <p id="result-subtext" class="text-sm text-slate-600 dark:text-slate-400 mt-1"></p>
+                                <h3 id="result-headline" class="text-xl font-extrabold text-[#101828] dark:text-white">Assessment Complete</h3>
+                                <p id="result-subtext" class="text-sm text-[#475467] dark:text-[#b7c9d4] mt-1"></p>
 
                                 <!-- Confidence Split Bar -->
                                 <div class="mt-3">
-                                    <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+                                    <div class="w-full h-2 rounded-full bg-[#edf5f6] dark:bg-[#162434] overflow-hidden flex">
                                         <div id="bar-non-diabetic" class="bg-emerald-500 h-full transition-all duration-700" style="width: 50%"></div>
                                         <div id="bar-diabetic" class="bg-rose-500 h-full transition-all duration-700" style="width: 50%"></div>
                                     </div>
-                                    <div class="flex justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
-                                        <span id="label-non-diabetic">Non-Diabetic: —</span>
-                                        <span id="label-diabetic">Diabetic: —</span>
+                                    <div class="flex justify-between text-[11px] text-[#475467] dark:text-[#94a3b8] mt-1 tabular-nums">
+                                        <span id="label-non-diabetic">Lower Risk: —</span>
+                                        <span id="label-diabetic">Elevated Risk: —</span>
                                     </div>
                                 </div>
 
                                 <div id="no-print-actions" class="flex flex-wrap justify-center sm:justify-start gap-2 mt-4">
-                                    <button type="button" id="ask-ai-result-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold transition">
+                                    <button type="button" id="ask-ai-result-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] hover:opacity-90 text-xs font-semibold transition">
                                         <i data-lucide="message-square-text" class="w-3.5 h-3.5"></i>
                                         Ask DiaCare AI
                                     </button>
-                                    <button type="button" id="copy-report-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">
+                                    <button type="button" id="copy-report-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#edf5f6] dark:bg-[#162434] text-[#101828] dark:text-slate-200 hover:opacity-90 text-xs font-semibold transition">
                                         <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                                         Copy Summary
                                     </button>
-                                    <button type="button" id="print-report-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">
+                                    <button type="button" id="print-report-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#edf5f6] dark:bg-[#162434] text-[#101828] dark:text-slate-200 hover:opacity-90 text-xs font-semibold transition">
                                         <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                                         Print / PDF
                                     </button>
@@ -328,31 +482,31 @@
                     </div>
 
                     <!-- Factor-by-Factor Clinical Breakdown -->
-                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 print-card">
+                    <div class="bg-white dark:bg-[#101b27] rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm p-6 print-card">
                         <div class="flex items-center justify-between mb-3">
-                            <h4 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                <i data-lucide="clipboard-check" class="w-4 h-4 text-blue-600"></i>
-                                Clinical Factor Breakdown
+                            <h4 class="text-sm font-bold text-[#101828] dark:text-white flex items-center gap-2">
+                                <i data-lucide="clipboard-check" class="w-4 h-4 text-[#0e7c86]"></i>
+                                Factor-by-Factor Clinical Breakdown
                             </h4>
-                            <span class="text-[11px] text-slate-400">Sorted by priority</span>
+                            <span class="text-[11px] text-[#475467] dark:text-[#94a3b8]">Sorted by priority</span>
                         </div>
                         <div id="feature-analysis-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                     </div>
 
                     <!-- Recommendations + Feature Importance -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 print-card">
-                            <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+                        <div class="bg-white dark:bg-[#101b27] rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm p-6 print-card">
+                            <h4 class="text-sm font-bold text-[#101828] dark:text-white mb-3 flex items-center gap-2">
                                 <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
-                                Personalized Action Plan
+                                Personalized Care Plan
                             </h4>
-                            <ul id="recommendations-list" class="space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300"></ul>
+                            <ul id="recommendations-list" class="space-y-2.5 text-xs sm:text-sm text-[#475467] dark:text-[#b7c9d4]"></ul>
                         </div>
 
-                        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 print-card">
-                            <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
-                                <i data-lucide="bar-chart-3" class="w-4 h-4 text-indigo-600"></i>
-                                Model Feature Weights
+                        <div class="bg-white dark:bg-[#101b27] rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm p-6 print-card">
+                            <h4 class="text-sm font-bold text-[#101828] dark:text-white mb-3 flex items-center gap-2">
+                                <i data-lucide="bar-chart-3" class="w-4 h-4 text-[#1b2a4a] dark:text-[#5eead4]"></i>
+                                XGBoost Feature Weights
                             </h4>
                             <div class="h-52">
                                 <canvas id="feature-importance-chart"></canvas>
@@ -363,35 +517,79 @@
             </div>
         </section>
 
-        <!-- TAB 2: DATASET & MODEL INSIGHTS -->
+        <!-- TAB 2: CLINICAL GUIDE & DATASET INSIGHTS -->
         <section id="tab-insights" class="tab-panel hidden space-y-6 animate-fade-up">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <span class="text-xs font-semibold text-slate-400 uppercase">Dataset Records</span>
-                    <p id="stat-total-records" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">—</p>
-                    <span class="text-xs text-slate-500 dark:text-slate-400">Pima Indians Diabetes Dataset</span>
+            <!-- Clinical Reference Thresholds -->
+            <div class="bg-white dark:bg-[#101b27] p-6 rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm">
+                <h3 class="text-base font-bold text-[#101828] dark:text-white mb-1">Clinical Screening Reference Ranges (ADA / CDC)</h3>
+                <p class="text-xs text-[#475467] dark:text-[#94a3b8] mb-4">Standard diagnostic thresholds used by clinicians to evaluate prediabetes and Type 2 diabetes</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                        <thead>
+                            <tr class="border-b border-[#dce9eb] dark:border-[#1f3347] text-[#475467] dark:text-[#94a3b8]">
+                                <th class="py-2.5 pr-4 font-semibold">Screening Test</th>
+                                <th class="py-2.5 pr-4 font-semibold text-emerald-700 dark:text-emerald-400">Normal</th>
+                                <th class="py-2.5 pr-4 font-semibold text-amber-700 dark:text-amber-400">Prediabetes</th>
+                                <th class="py-2.5 font-semibold text-rose-700 dark:text-rose-400">Diabetes Range</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#edf5f6] dark:divide-[#162434] tabular-nums">
+                            <tr>
+                                <td class="py-2.5 pr-4 font-semibold">HbA1c (3-Month Avg)</td>
+                                <td class="py-2.5 pr-4">&lt; 5.7%</td>
+                                <td class="py-2.5 pr-4">5.7% – 6.4%</td>
+                                <td class="py-2.5 font-semibold">&ge; 6.5%</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 font-semibold">Fasting Plasma Glucose</td>
+                                <td class="py-2.5 pr-4">&lt; 100 mg/dL</td>
+                                <td class="py-2.5 pr-4">100 – 125 mg/dL</td>
+                                <td class="py-2.5 font-semibold">&ge; 126 mg/dL</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 font-semibold">2-Hour OGTT</td>
+                                <td class="py-2.5 pr-4">&lt; 140 mg/dL</td>
+                                <td class="py-2.5 pr-4">140 – 199 mg/dL</td>
+                                <td class="py-2.5 font-semibold">&ge; 200 mg/dL</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 pr-4 font-semibold">Body Mass Index (BMI)</td>
+                                <td class="py-2.5 pr-4">18.5 – 24.9</td>
+                                <td class="py-2.5 pr-4">25.0 – 29.9 (Overweight)</td>
+                                <td class="py-2.5 font-semibold">&ge; 30.0 (Obesity)</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
-                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white dark:bg-[#101b27] p-5 rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm">
+                    <span class="text-xs font-semibold text-slate-400 uppercase">Dataset Records</span>
+                    <p id="stat-total-records" class="text-2xl font-extrabold text-[#101828] dark:text-white mt-1 tabular-nums">—</p>
+                    <span class="text-xs text-[#475467] dark:text-[#94a3b8]">Pima Indians Diabetes Dataset</span>
+                </div>
+                <div class="bg-white dark:bg-[#101b27] p-5 rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm">
                     <span class="text-xs font-semibold text-slate-400 uppercase">Diabetic Prevalence</span>
                     <p id="stat-diabetic-rate" class="text-2xl font-extrabold text-rose-600 mt-1 tabular-nums">—</p>
-                    <span id="stat-counts-sub" class="text-xs text-slate-500 dark:text-slate-400">Loading...</span>
+                    <span id="stat-counts-sub" class="text-xs text-[#475467] dark:text-[#94a3b8]">Loading...</span>
                 </div>
-                <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="bg-white dark:bg-[#101b27] p-5 rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm">
                     <span class="text-xs font-semibold text-slate-400 uppercase">ML Pipeline</span>
-                    <p class="text-lg font-bold text-indigo-600 dark:text-indigo-400 mt-1">XGBoost Classifier</p>
-                    <span class="text-xs text-slate-500 dark:text-slate-400">Median Imputer + StandardScaler</span>
+                    <p class="text-lg font-bold text-[#0e7c86] dark:text-[#5eead4] mt-1">XGBoost Classifier</p>
+                    <span class="text-xs text-[#475467] dark:text-[#94a3b8]">Median Imputer + StandardScaler</span>
                 </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4">Outcome Distribution</h3>
+                <div class="bg-white dark:bg-[#101b27] p-6 rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm">
+                    <h3 class="text-sm font-bold text-[#101828] dark:text-white mb-4">Outcome Distribution</h3>
                     <div class="h-64 flex items-center justify-center">
                         <canvas id="outcome-dist-chart"></canvas>
                     </div>
                 </div>
-                <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4">Average Metrics: Diabetic vs. Non-Diabetic</h3>
+                <div class="bg-white dark:bg-[#101b27] p-6 rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm">
+                    <h3 class="text-sm font-bold text-[#101828] dark:text-white mb-4">Average Metrics: Diabetic vs. Non-Diabetic</h3>
                     <div class="h-64">
                         <canvas id="averages-bar-chart"></canvas>
                     </div>
@@ -401,11 +599,11 @@
 
         <!-- TAB 3: HISTORY -->
         <section id="tab-history" class="tab-panel hidden animate-fade-up">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6">
+            <div class="bg-white dark:bg-[#101b27] rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm p-6">
                 <div class="flex items-center justify-between mb-4">
                     <div>
-                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Assessment History</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Stored locally in your browser</p>
+                        <h2 class="text-lg font-bold text-[#101828] dark:text-white">Assessment History</h2>
+                        <p class="text-xs text-[#475467] dark:text-[#94a3b8]">Stored locally in your browser</p>
                     </div>
                     <button id="clear-history-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 transition">
                         Clear History
@@ -418,16 +616,15 @@
 
     <!-- Floating Chatbot Widget -->
     <div id="chatbot-container" class="fixed bottom-5 right-5 z-40 flex flex-col items-end">
-        <div id="chat-window" class="hidden mb-3 w-[calc(100vw-2rem)] sm:w-[400px] h-[520px] max-h-[75vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden animate-fade-up">
-            <!-- Chat Header -->
-            <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white px-4 py-3 flex items-center justify-between">
+        <div id="chat-window" class="hidden mb-3 w-[calc(100vw-2rem)] sm:w-[400px] h-[520px] max-h-[75vh] bg-white dark:bg-[#101b27] rounded-2xl shadow-2xl border border-[#dce9eb] dark:border-[#1f3347] flex flex-col overflow-hidden animate-fade-up">
+            <div class="bg-gradient-to-r from-[#1b2a4a] to-[#0e7c86] text-white px-4 py-3 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
                     <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center">
                         <i data-lucide="bot" class="w-4 h-4"></i>
                     </div>
                     <div>
                         <h3 class="text-sm font-bold leading-tight">DiaCare AI Assistant</h3>
-                        <p id="chat-context-badge" class="text-[11px] text-blue-100">Ready to answer diabetes questions</p>
+                        <p id="chat-context-badge" class="text-[11px] text-teal-100">Ready to answer diabetes questions</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1">
@@ -440,34 +637,30 @@
                 </div>
             </div>
 
-            <!-- Messages -->
-            <div id="chat-messages" class="flex-1 p-4 overflow-y-auto chat-scroll space-y-3 bg-slate-50 dark:bg-slate-950"></div>
+            <div id="chat-messages" class="flex-1 p-4 overflow-y-auto chat-scroll space-y-3 bg-[#f5fafa] dark:bg-[#09111a]"></div>
 
-            <!-- Quick Prompt Chips -->
-            <div id="chat-suggestions" class="px-3 py-2 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex gap-1.5 overflow-x-auto">
-                <button type="button" class="chat-chip shrink-0 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950 hover:text-blue-700 dark:hover:text-blue-300 text-[11px] font-medium text-slate-700 dark:text-slate-300 transition">
+            <div id="chat-suggestions" class="px-3 py-2 bg-white dark:bg-[#101b27] border-t border-[#dce9eb] dark:border-[#1f3347] flex gap-1.5 overflow-x-auto">
+                <button type="button" class="chat-chip shrink-0 px-2.5 py-1 rounded-full bg-[#edf5f6] dark:bg-[#162434] hover:bg-[#eef8f9] text-[11px] font-medium text-[#101828] dark:text-slate-300 transition">
                     Explain my latest result
                 </button>
-                <button type="button" class="chat-chip shrink-0 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950 hover:text-blue-700 dark:hover:text-blue-300 text-[11px] font-medium text-slate-700 dark:text-slate-300 transition">
+                <button type="button" class="chat-chip shrink-0 px-2.5 py-1 rounded-full bg-[#edf5f6] dark:bg-[#162434] hover:bg-[#eef8f9] text-[11px] font-medium text-[#101828] dark:text-slate-300 transition">
                     How can I lower glucose?
                 </button>
-                <button type="button" class="chat-chip shrink-0 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950 hover:text-blue-700 dark:hover:text-blue-300 text-[11px] font-medium text-slate-700 dark:text-slate-300 transition">
-                    How does the AI model work?
+                <button type="button" class="chat-chip shrink-0 px-2.5 py-1 rounded-full bg-[#edf5f6] dark:bg-[#162434] hover:bg-[#eef8f9] text-[11px] font-medium text-[#101828] dark:text-slate-300 transition">
+                    What tests should I ask for?
                 </button>
             </div>
 
-            <!-- Chat Input -->
-            <form id="chat-form" class="p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2">
-                <input type="text" id="chat-input" placeholder="Ask about your risk or diabetes..." autocomplete="off"
-                    class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                <button type="submit" class="p-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition shrink-0">
+            <form id="chat-form" class="p-3 bg-white dark:bg-[#101b27] border-t border-[#dce9eb] dark:border-[#1f3347] flex items-center gap-2">
+                <input type="text" id="chat-input" placeholder="Ask about your risk, symptoms, or diet..." autocomplete="off"
+                    class="flex-1 px-3 py-2 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm focus:ring-2 focus:ring-[#0e7c86] outline-none">
+                <button type="submit" class="p-2.5 rounded-xl bg-[#0e7c86] hover:bg-[#0b656d] text-white transition shrink-0">
                     <i data-lucide="send" class="w-4 h-4"></i>
                 </button>
             </form>
         </div>
 
-        <!-- Toggle Button -->
-        <button id="toggle-chat-btn" class="flex items-center gap-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white px-4 py-3 rounded-full shadow-lg shadow-blue-600/25 hover:shadow-xl transition active:scale-95">
+        <button id="toggle-chat-btn" class="flex items-center gap-2 bg-gradient-to-r from-[#1b2a4a] to-[#0e7c86] hover:opacity-95 text-white px-4 py-3 rounded-full shadow-lg shadow-[#0e7c86]/25 hover:shadow-xl transition active:scale-95">
             <i data-lucide="message-circle" class="w-5 h-5"></i>
             <span class="text-sm font-semibold">Ask DiaCare AI</span>
         </button>
@@ -475,21 +668,21 @@
 
     <!-- Backend API URL Settings Modal -->
     <div id="api-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-800">
+        <div class="bg-white dark:bg-[#101b27] rounded-2xl max-w-md w-full p-6 shadow-xl border border-[#dce9eb] dark:border-[#1f3347]">
             <div class="flex items-center justify-between mb-3">
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">Backend API Configuration</h3>
+                <h3 class="text-base font-bold text-[#101828] dark:text-white">Backend API Configuration</h3>
                 <button id="close-api-modal-btn" class="text-slate-400 hover:text-slate-600">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
-                Set your Flask backend URL (e.g. <code class="bg-slate-100 dark:bg-slate-800 px-1 rounded">http://127.0.0.1:5000</code> locally or your Render URL in production).
+            <p class="text-xs text-[#475467] dark:text-[#94a3b8] mb-3">
+                Set your Flask backend URL (e.g. <code class="bg-[#edf5f6] dark:bg-[#162434] px-1 rounded">http://127.0.0.1:5000</code> locally or your Render URL in production).
             </p>
             <input type="url" id="api-url-input" placeholder="https://your-service.onrender.com"
-                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm mb-4 focus:ring-2 focus:ring-blue-500 outline-none">
+                class="w-full px-3 py-2 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm mb-4 focus:ring-2 focus:ring-[#0e7c86] outline-none">
             <div class="flex justify-end gap-2">
-                <button type="button" id="reset-api-url-btn" class="px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Use Default</button>
-                <button type="button" id="save-api-url-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700">Save &amp; Test</button>
+                <button type="button" id="reset-api-url-btn" class="px-3 py-2 rounded-xl text-xs font-medium text-[#475467] dark:text-[#b7c9d4] hover:bg-[#edf5f6] dark:hover:bg-[#162434]">Use Default</button>
+                <button type="button" id="save-api-url-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0e7c86] text-white hover:bg-[#0b656d]">Save &amp; Test</button>
             </div>
         </div>
     </div>

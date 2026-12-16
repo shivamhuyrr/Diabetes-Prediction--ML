@@ -1,6 +1,8 @@
-// Sharna Healthcare — Backend API Client & Health Check
+// Sharna Healthcare — Backend API Client & Cold-Start-Aware Health Check
 
 window.SharnaApi = (function () {
+    let keepAliveStarted = false;
+
     function getDefaultApiUrl() {
         const cfg = window.SHARNA_CONFIG || {};
         const host = window.location.hostname;
@@ -33,7 +35,7 @@ window.SharnaApi = (function () {
         }
     }
 
-    async function getJson(path, timeoutMs = 45000) {
+    async function getJson(path, timeoutMs = 55000) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
@@ -46,33 +48,66 @@ window.SharnaApi = (function () {
         }
     }
 
-    async function checkHealth() {
+    function setPillState(state, label) {
         const dot = document.getElementById("api-status-dot");
         const text = document.getElementById("api-status-text");
         const pill = document.getElementById("api-status-pill");
-        if (!dot || !text || !pill) return false;
+        if (!dot || !text || !pill) return;
 
-        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
-        text.textContent = "Connecting...";
+        text.textContent = label;
+        if (state === "online") {
+            dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+            pill.className = "cursor-pointer flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800";
+        } else if (state === "waking") {
+            dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+            pill.className = "cursor-pointer flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800";
+        } else {
+            dot.className = "w-2 h-2 rounded-full bg-rose-500";
+            pill.className = "cursor-pointer flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800";
+        }
+    }
+
+    async function checkHealth(retryOnce = true) {
+        setPillState("waking", "Connecting...");
+
+        const wakeNotice = setTimeout(() => {
+            const text = document.getElementById("api-status-text");
+            if (text && text.textContent === "Connecting...") {
+                setPillState("waking", "Waking Server...");
+            }
+        }, 3500);
 
         try {
-            const data = await getJson("/health", 9000);
+            const data = await getJson("/health", 55000);
+            clearTimeout(wakeNotice);
             if (data.status === "healthy") {
-                dot.className = "w-2 h-2 rounded-full bg-emerald-500";
-                text.textContent = "System Online";
-                pill.className = "flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800";
+                setPillState("online", "System Online");
+                if (!keepAliveStarted) {
+                    keepAliveStarted = true;
+                    setInterval(() => { getJson("/health", 30000).catch(() => {}); }, 600000);
+                }
                 return true;
             }
             throw new Error("Unhealthy");
         } catch {
-            dot.className = "w-2 h-2 rounded-full bg-rose-500";
-            text.textContent = "Server Waking / Offline";
-            pill.className = "flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800";
+            clearTimeout(wakeNotice);
+            if (retryOnce) {
+                setPillState("waking", "Retrying Server...");
+                await new Promise(r => setTimeout(r, 3500));
+                return checkHealth(false);
+            }
+            setPillState("offline", "Server Offline (Click to Retry)");
             return false;
         }
     }
 
     function initSettingsModal() {
+        const pill = document.getElementById("api-status-pill");
+        if (pill) {
+            pill.title = "Click to check or wake server";
+            pill.addEventListener("click", () => checkHealth(true));
+        }
+
         const modal = document.getElementById("api-modal");
         const openBtn = document.getElementById("open-api-modal-btn");
         const closeBtn = document.getElementById("close-api-modal-btn");
@@ -90,7 +125,7 @@ window.SharnaApi = (function () {
             localStorage.removeItem(window.SharnaStorage.KEYS.API_URL);
             input.value = getDefaultApiUrl();
             modal.classList.add("hidden");
-            checkHealth();
+            checkHealth(true);
             window.SharnaStorage.showToast("Reset to default server URL", "info");
         });
         saveBtn?.addEventListener("click", async () => {
@@ -98,7 +133,7 @@ window.SharnaApi = (function () {
             if (!url) return;
             localStorage.setItem(window.SharnaStorage.KEYS.API_URL, url.replace(/\/+$/, ""));
             modal.classList.add("hidden");
-            const ok = await checkHealth();
+            const ok = await checkHealth(true);
             window.SharnaStorage.showToast(
                 ok ? "Connected to Sharna Healthcare API" : "Saved URL, server did not respond yet",
                 ok ? "success" : "error"

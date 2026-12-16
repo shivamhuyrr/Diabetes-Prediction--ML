@@ -722,28 +722,17 @@
 
         try {
             const loc = await LocationSvc.detectLocation();
-            if (loc.method === "ip") {
-                Storage.showToast(
-                    loc.reason === "denied"
-                        ? "GPS blocked in browser — using approximate IP city. Allow location in address bar for exact GPS."
-                        : "GPS unavailable — using approximate IP city location",
-                    "info"
-                );
-            } else {
-                // Non-blocking reverse geocode to replace raw coords with readable city/area
-                LocationSvc.resolvePlaceName(loc.lat, loc.lon).then(place => {
-                    if (!place) return;
-                    const nice = `${place} (Live GPS)`;
-                    const stId = mode === "hospitals" ? "hosp-status-text" : "doc-status-text";
-                    const rId = mode === "hospitals" ? "hosp-radius-select" : "doc-radius-select";
-                    const rk = document.getElementById(rId)?.value || 25;
-                    const el = document.getElementById(stId);
-                    if (el && el.textContent.includes(String(loc.lat))) {
-                        el.textContent = `Showing facilities within ${rk} km of ${nice}`;
-                    }
-                });
-            }
             await fetchHospitalsForSection(loc.lat, loc.lon, loc.label, mode);
+            if (loc.method === "ip") {
+                const stEl = document.getElementById(mode === "hospitals" ? "hosp-status-text" : "doc-status-text");
+                const hint = loc.reason === "denied"
+                    ? "Browser GPS blocked (click Lock icon in address bar → Allow Location for exact GPS, or search pincode)."
+                    : "Device GPS unavailable (enable Windows/Device Location for exact GPS, or search pincode).";
+                if (stEl) stEl.textContent = `${stEl.textContent} — ${hint}`;
+                Storage.showToast("Using approximate IP city — allow GPS or search pincode for exact street", "info");
+            } else {
+                Storage.showToast("Exact live GPS location detected", "success");
+            }
         } catch (err) {
             errEl.textContent = err.message || "Could not detect location. Please type your city or pincode manually.";
             errEl.classList.remove("hidden");

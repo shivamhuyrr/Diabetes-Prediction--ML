@@ -159,24 +159,17 @@
 
             try {
                 const loc = await LocationSvc.detectLocation();
-                if (loc.method === "ip") {
-                    Storage.showToast(
-                        loc.reason === "denied"
-                            ? "GPS blocked in browser — using approximate IP city. Allow location in address bar for exact GPS."
-                            : "GPS unavailable — using approximate IP city location",
-                        "info"
-                    );
-                } else {
-                    LocationSvc.resolvePlaceName(loc.lat, loc.lon).then(place => {
-                        if (!place) return;
-                        const rk = document.getElementById("radius-select")?.value || 25;
-                        const st = document.getElementById("location-status-text");
-                        if (st && st.textContent.includes(String(loc.lat))) {
-                            st.textContent = `Showing facilities within ${rk} km of ${place} (Live GPS)`;
-                        }
-                    });
-                }
                 await fetchNearbyHospitals(loc.lat, loc.lon, loc.label);
+                if (loc.method === "ip") {
+                    const st = document.getElementById("location-status-text");
+                    const hint = loc.reason === "denied"
+                        ? "Browser GPS blocked (click Lock icon in address bar → Allow Location, or search pincode)."
+                        : "Device GPS unavailable (check Windows/Device Location settings, or search pincode).";
+                    if (st) st.textContent = `${st.textContent} — ${hint}`;
+                    Storage.showToast("Using approximate IP city — allow GPS or search pincode for exact street", "info");
+                } else {
+                    Storage.showToast("Exact live GPS location detected", "success");
+                }
             } catch (err) {
                 showError(err.message || "Could not detect location. Please enter your city or pincode manually.");
             } finally {

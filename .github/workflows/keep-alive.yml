@@ -1,0 +1,14 @@
+name: Keep Render Backend Warm
+
+on:
+  schedule:
+    # Ping every 12 minutes to reduce Render free-tier cold sleeps
+    - cron: "*/12 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Sharna Healthcare Render /health
+        run: curl -fsS --retry 2 --max-time 60 https://diabetes-prediction-ml-o4zt.onrender.com/health

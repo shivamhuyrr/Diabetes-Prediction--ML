@@ -7,22 +7,6 @@ window.SharnaStorage = (function () {
         THEME: "sharna_theme"
     };
 
-    // Migrate any legacy keys seamlessly so user history is preserved
-    function migrateLegacyKeys() {
-        const legacyMap = [
-            ["diacare_api_url", KEYS.API_URL],
-            ["diacare_prediction_history", KEYS.HISTORY],
-            ["diacare_theme", KEYS.THEME]
-        ];
-        legacyMap.forEach(([oldKey, newKey]) => {
-            const oldVal = localStorage.getItem(oldKey);
-            if (oldVal !== null && localStorage.getItem(newKey) === null) {
-                localStorage.setItem(newKey, oldVal);
-            }
-            if (oldVal !== null) localStorage.removeItem(oldKey);
-        });
-    }
-
     function escapeHtml(str) {
         return String(str)
             .replace(/&/g, "&amp;")
@@ -103,8 +87,6 @@ window.SharnaStorage = (function () {
         const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
         applyTheme(saved || (prefersDark ? "dark" : "light"), onThemeChange);
     }
-
-    migrateLegacyKeys();
 
     return {
         KEYS,

@@ -21,9 +21,9 @@ window.SharnaStorage = (function () {
         if (!container) return;
         const toast = document.createElement("div");
         const colors = {
-            success: "bg-emerald-700 text-white",
-            error: "bg-rose-700 text-white",
-            info: "bg-[#1b2a4a] text-white border border-[#2d4473]"
+            success: "bg-emerald-600 text-white",
+            error: "bg-rose-600 text-white",
+            info: "bg-slate-900 text-white border border-slate-700"
         };
         toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg animate-fade-up ${colors[type] || colors.info}`;
         toast.textContent = message;
@@ -83,9 +83,9 @@ window.SharnaStorage = (function () {
     }
 
     function initTheme(onThemeChange) {
-        const saved = localStorage.getItem(KEYS.THEME);
-        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-        applyTheme(saved || (prefersDark ? "dark" : "light"), onThemeChange);
+        // Default to crisp light medical theme unless user explicitly chose dark mode
+        const saved = localStorage.getItem(KEYS.THEME) || "light";
+        applyTheme(saved, onThemeChange);
     }
 
     return {

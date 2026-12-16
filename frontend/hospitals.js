@@ -3,9 +3,16 @@
 (function () {
     const Storage = window.SharnaStorage;
     const Api = window.SharnaApi;
+    const LocationSvc = window.SharnaLocation;
 
     let currentCoords = null;
     let allHospitals = [];
+
+    function refreshIcons() {
+        if (window.lucide) {
+            try { window.lucide.createIcons(); } catch {}
+        }
+    }
 
     function showError(msg) {
         const el = document.getElementById("hospitals-error-banner");
@@ -37,6 +44,7 @@
             allHospitals = data.hospitals || [];
             statusText.textContent = `Showing facilities within ${radiusKm} km of ${label}`;
             renderHospitals();
+            LocationSvc.renderMap("hospitals-map", { lat, lon, label }, allHospitals);
         } catch (err) {
             showError(err.message || "Could not load nearby hospitals. Please try again.");
             countPill.textContent = "0 found";
@@ -60,7 +68,7 @@
 
         if (!filtered.length) {
             grid.innerHTML = `
-                <div class="col-span-full bg-white dark:bg-[#101b27] rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] p-8 text-center text-sm text-[#475467] dark:text-[#b7c9d4]">
+                <div class="col-span-full bg-white dark:bg-[#111c2b] rounded-2xl border border-[#dce9eb] dark:border-[#22354a] p-8 text-center text-sm text-[#475569] dark:text-[#94a3b8]">
                     No facilities matched this filter. Try increasing the radius up to <strong>100 km</strong> or selecting <strong>All Facilities</strong>.
                 </div>`;
             return;
@@ -68,87 +76,92 @@
 
         filtered.forEach(h => {
             const card = document.createElement("div");
-            card.className = "bg-white dark:bg-[#101b27] rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm p-5 flex flex-col justify-between gap-4 animate-fade-up";
+            card.className = "bg-white dark:bg-[#111c2b] rounded-2xl border border-[#dce9eb] dark:border-[#22354a] shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between gap-4 animate-fade-up";
             card.innerHTML = `
                 <div class="space-y-3">
                     <div class="flex items-start justify-between gap-2">
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] border border-[#cde6e9] dark:border-[#1e4d55]">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 dark:bg-teal-950/60 text-[#0d9488] dark:text-[#5eead4] border border-teal-200 dark:border-teal-800">
                             ${Storage.escapeHtml(h.type)}
                         </span>
-                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#edf5f6] dark:bg-[#162434] text-[#1b2a4a] dark:text-slate-200 tabular-nums">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#eef6f7] dark:bg-[#172638] text-[#0f172a] dark:text-slate-200 tabular-nums">
                             ${Storage.escapeHtml(String(h.distance_km))} km away
                         </span>
                     </div>
 
-                    <h3 class="text-base font-extrabold text-[#101828] dark:text-white leading-snug">${Storage.escapeHtml(h.name)}</h3>
+                    <h3 class="text-base font-extrabold text-[#0f172a] dark:text-white leading-snug">${Storage.escapeHtml(h.name)}</h3>
 
-                    <div class="space-y-2 text-xs text-[#475467] dark:text-[#b7c9d4]">
+                    <div class="space-y-2 text-xs text-[#475569] dark:text-[#94a3b8]">
                         <div class="flex items-start gap-2">
-                            <i data-lucide="map-pin" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#0e7c86]"></i>
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#0d9488]"></i>
                             <span>${Storage.escapeHtml(h.address)}</span>
                         </div>
                         <div class="flex items-start gap-2">
-                            <i data-lucide="clock" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#0e7c86]"></i>
+                            <i data-lucide="clock" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#0d9488]"></i>
                             <span><strong>Timings:</strong> ${Storage.escapeHtml(h.timings)}</span>
                         </div>
                         <div class="flex items-start gap-2">
-                            <i data-lucide="user-round" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#0e7c86]"></i>
+                            <i data-lucide="user-round" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#0d9488]"></i>
                             <span><strong>Doctors / Dept:</strong> ${Storage.escapeHtml(h.doctor_info)} (${Storage.escapeHtml(h.speciality)})</span>
                         </div>
                         ${h.phone && h.phone !== "Not listed" ? `
                         <div class="flex items-start gap-2">
-                            <i data-lucide="phone" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#0e7c86]"></i>
-                            <a href="tel:${Storage.escapeHtml(h.phone)}" class="font-semibold text-[#0e7c86] dark:text-[#5eead4] hover:underline">${Storage.escapeHtml(h.phone)}</a>
+                            <i data-lucide="phone" class="w-3.5 h-3.5 mt-0.5 shrink-0 text-[#0d9488]"></i>
+                            <a href="tel:${Storage.escapeHtml(h.phone)}" class="font-semibold text-[#0d9488] dark:text-[#5eead4] hover:underline">${Storage.escapeHtml(h.phone)}</a>
                         </div>` : ""}
                     </div>
                 </div>
 
                 <a href="${Storage.escapeHtml(h.maps_url)}" target="_blank" rel="noopener noreferrer"
-                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1b2a4a] hover:opacity-95 text-white text-xs font-semibold transition">
+                    class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0f172a] hover:opacity-95 text-white text-xs font-semibold transition">
                     <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
                     <span>Get Directions</span>
                 </a>
             `;
             grid.appendChild(card);
         });
-        if (window.lucide) lucide.createIcons();
+        refreshIcons();
+    }
+
+    function toggleSidebar(open) {
+        const sb = document.getElementById("hosp-sidebar");
+        const bd = document.getElementById("hosp-sidebar-backdrop");
+        if (!sb || !bd) return;
+        sb.classList.toggle("-translate-x-full", !open);
+        bd.classList.toggle("hidden", !open);
     }
 
     document.addEventListener("DOMContentLoaded", () => {
         Storage.initTheme();
-        if (window.lucide) lucide.createIcons();
+        refreshIcons();
+
+        document.getElementById("hosp-mobile-menu")?.addEventListener("click", () => toggleSidebar(true));
+        document.getElementById("hosp-sidebar-close")?.addEventListener("click", () => toggleSidebar(false));
+        document.getElementById("hosp-sidebar-backdrop")?.addEventListener("click", () => toggleSidebar(false));
 
         document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
             Storage.applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
         });
 
-        document.getElementById("use-gps-btn")?.addEventListener("click", () => {
+        document.getElementById("use-gps-btn")?.addEventListener("click", async () => {
             hideError();
-            if (!navigator.geolocation) {
-                showError("Geolocation is not supported by your browser. Please search your city or pincode manually.");
-                return;
-            }
             const btn = document.getElementById("use-gps-btn");
+            const original = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = `<span>Locating GPS...</span>`;
+            btn.innerHTML = `<span>Detecting Location...</span>`;
 
-            navigator.geolocation.getCurrentPosition(
-                (pos) => {
-                    btn.disabled = false;
-                    btn.innerHTML = `<i data-lucide="crosshair" class="w-4 h-4"></i><span>Use Live GPS Location</span>`;
-                    if (window.lucide) lucide.createIcons();
-                    const lat = Number(pos.coords.latitude.toFixed(5));
-                    const lon = Number(pos.coords.longitude.toFixed(5));
-                    fetchNearbyHospitals(lat, lon, `GPS (${lat}, ${lon})`);
-                },
-                (err) => {
-                    btn.disabled = false;
-                    btn.innerHTML = `<i data-lucide="crosshair" class="w-4 h-4"></i><span>Use Live GPS Location</span>`;
-                    if (window.lucide) lucide.createIcons();
-                    showError(`GPS access denied or unavailable (${err.message}). Please enter your city or pincode manually.`);
-                },
-                { enableHighAccuracy: true, timeout: 10000 }
-            );
+            try {
+                const loc = await LocationSvc.detectLocation();
+                if (loc.method === "ip") {
+                    Storage.showToast("Using approximate IP city location", "info");
+                }
+                await fetchNearbyHospitals(loc.lat, loc.lon, loc.label);
+            } catch (err) {
+                showError(err.message || "Could not detect location. Please enter your city or pincode manually.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = original;
+                refreshIcons();
+            }
         });
 
         document.getElementById("manual-location-form")?.addEventListener("submit", async (e) => {

@@ -1,23 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
-
+/* Sharna Healthcare Design Tokens & Utilities */
 :root {
-    --bg-app: #f4f8f9;
+    --bg-app: #f6fafb;
     --bg-card: #ffffff;
-    --bg-subtle: #edf5f6;
+    --bg-subtle: #eef6f7;
     --border-subtle: #dce9eb;
-    --text-primary: #101828;
-    --text-secondary: #475467;
-    --brand-navy: #1b2a4a;
-    --brand-teal: #0e7c86;
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --brand-navy: #0f172a;
+    --brand-teal: #0d9488;
 }
 
 html.dark {
-    --bg-app: #09111a;
-    --bg-card: #101b27;
-    --bg-subtle: #162434;
-    --border-subtle: #1f3347;
-    --text-primary: #f2f7f9;
-    --text-secondary: #b7c9d4;
+    --bg-app: #0b131e;
+    --bg-card: #111c2b;
+    --bg-subtle: #172638;
+    --border-subtle: #22354a;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
 }
 
 body {
@@ -37,13 +36,13 @@ h1, h2, h3, h4, .font-display {
 
 .hero-mesh {
     background:
-        radial-gradient(at 0% 0%, rgba(14, 124, 134, 0.10) 0px, transparent 55%),
-        radial-gradient(at 100% 0%, rgba(27, 42, 74, 0.08) 0px, transparent 55%);
+        radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.12) 0px, transparent 55%),
+        radial-gradient(at 100% 0%, rgba(37, 99, 235, 0.08) 0px, transparent 55%);
 }
 html.dark .hero-mesh {
     background:
-        radial-gradient(at 0% 0%, rgba(14, 124, 134, 0.22) 0px, transparent 55%),
-        radial-gradient(at 100% 0%, rgba(56, 189, 248, 0.10) 0px, transparent 55%);
+        radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.22) 0px, transparent 55%),
+        radial-gradient(at 100% 0%, rgba(56, 189, 248, 0.12) 0px, transparent 55%);
 }
 
 /* Custom Range Slider */
@@ -52,7 +51,7 @@ input[type="range"].metric-slider {
     appearance: none;
     height: 6px;
     border-radius: 9999px;
-    background: #d7e6e8;
+    background: #dbe9ec;
     outline: none;
     cursor: pointer;
 }
@@ -62,17 +61,17 @@ html.dark input[type="range"].metric-slider {
 input[type="range"].metric-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 16px;
-    height: 16px;
+    width: 17px;
+    height: 17px;
     border-radius: 9999px;
-    background: #0e7c86;
-    border: 2px solid #ffffff;
-    box-shadow: 0 1px 4px rgba(16, 24, 40, 0.25);
+    background: #0d9488;
+    border: 2.5px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
     transition: transform 0.15s ease, background-color 0.15s ease;
 }
 input[type="range"].metric-slider::-webkit-slider-thumb:hover {
     transform: scale(1.15);
-    background: #0b656d;
+    background: #0f766e;
 }
 
 /* Scrollbar */
@@ -86,12 +85,12 @@ input[type="range"].metric-slider::-webkit-slider-thumb:hover {
 }
 .chat-scroll::-webkit-scrollbar-thumb,
 .sidebar-scroll::-webkit-scrollbar-thumb {
-    background: #bfd5d8;
+    background: #cbd5e1;
     border-radius: 9999px;
 }
 html.dark .chat-scroll::-webkit-scrollbar-thumb,
 html.dark .sidebar-scroll::-webkit-scrollbar-thumb {
-    background: #284056;
+    background: #334155;
 }
 
 @keyframes fadeSlideUp {
@@ -117,6 +116,12 @@ html.dark .sidebar-scroll::-webkit-scrollbar-thumb {
     transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
 }
 
+/* Leaflet map rounded border */
+.leaflet-container {
+    border-radius: 1rem;
+    z-index: 1;
+}
+
 @media print {
     #app-sidebar,
     #sidebar-backdrop,
@@ -128,7 +133,7 @@ html.dark .sidebar-scroll::-webkit-scrollbar-thumb {
     }
     body {
         background: #ffffff !important;
-        color: #101828 !important;
+        color: #0f172a !important;
     }
     .print-card {
         box-shadow: none !important;

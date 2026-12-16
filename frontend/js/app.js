@@ -5,6 +5,13 @@
     const Api = window.SharnaApi;
     const Charts = window.SharnaCharts;
     const Chatbot = window.SharnaChatbot;
+    const LocationSvc = window.SharnaLocation;
+
+    function refreshIcons() {
+        if (window.lucide) {
+            try { window.lucide.createIcons(); } catch {}
+        }
+    }
 
     const SAMPLE_LAB_PROFILES = {
         low: { Pregnancies: 1, Glucose: 88, BloodPressure: 68, SkinThickness: 20, Insulin: 75, BMI: 22.4, DiabetesPedigreeFunction: 0.245, Age: 26 },
@@ -78,7 +85,13 @@
         if (sectionId === "dashboard") renderDashboard();
         if (sectionId === "history") renderHistorySection();
         if (sectionId === "reports") renderReportsSection();
-        if (sectionId === "doctors") renderDoctorVisitPrep();
+        if (sectionId === "doctors") {
+            renderDoctorVisitPrep();
+            setTimeout(() => window.dispatchEvent(new Event("resize")), 120);
+        }
+        if (sectionId === "hospitals") {
+            setTimeout(() => window.dispatchEvent(new Event("resize")), 120);
+        }
         if (sectionId === "guide" && !datasetStatsLoaded) loadDatasetStats();
     }
 
@@ -623,6 +636,7 @@
         const countId = mode === "hospitals" ? "hosp-count-pill" : "doc-count-pill";
         const emptyId = mode === "hospitals" ? "hosp-empty-state" : "doc-empty-state";
         const gridId = mode === "hospitals" ? "hosp-results-grid" : "doc-results-grid";
+        const mapId = mode === "hospitals" ? "hosp-map" : "doc-map";
 
         const errEl = document.getElementById(errId);
         errEl?.classList.add("hidden");
@@ -642,9 +656,11 @@
             if (mode === "hospitals") {
                 cachedHospitals = items;
                 applyHospitalFilter();
+                LocationSvc?.renderMap(mapId, { lat, lon, label }, items);
             } else {
                 cachedDoctors = items;
                 applyDoctorFilter();
+                LocationSvc?.renderMap(mapId, { lat, lon, label }, items);
             }
             document.getElementById(statusTextId).textContent = `Showing facilities within ${radiusKm} km of ${label}`;
         } catch (err) {
@@ -678,41 +694,31 @@
         renderFacilityCards(filtered, document.getElementById("doc-results-grid"), "No clinics or doctors matched this filter. Try expanding the radius up to 100 km.");
     }
 
-    function locateUserAndSearch(mode) {
+    async function locateUserAndSearch(mode) {
         const btnId = mode === "hospitals" ? "hosp-gps-btn" : "doc-gps-btn";
         const errId = mode === "hospitals" ? "hosp-error-banner" : "doc-error-banner";
         const btn = document.getElementById(btnId);
         const errEl = document.getElementById(errId);
         errEl?.classList.add("hidden");
 
-        if (!navigator.geolocation) {
-            errEl.textContent = "GPS is not supported by your browser. Please enter your city or pincode below.";
-            errEl.classList.remove("hidden");
-            return;
-        }
-
         const originalHtml = btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = `<span>Locating GPS...</span>`;
+        btn.innerHTML = `<span>Detecting Location...</span>`;
 
-        navigator.geolocation.getCurrentPosition(
-            (pos) => {
-                btn.disabled = false;
-                btn.innerHTML = originalHtml;
-                if (window.lucide) lucide.createIcons();
-                const lat = Number(pos.coords.latitude.toFixed(5));
-                const lon = Number(pos.coords.longitude.toFixed(5));
-                fetchHospitalsForSection(lat, lon, `GPS (${lat}, ${lon})`, mode);
-            },
-            (err) => {
-                btn.disabled = false;
-                btn.innerHTML = originalHtml;
-                if (window.lucide) lucide.createIcons();
-                errEl.textContent = `GPS permission unavailable (${err.message}). Please type your city or pincode instead.`;
-                errEl.classList.remove("hidden");
-            },
-            { enableHighAccuracy: true, timeout: 10000 }
-        );
+        try {
+            const loc = await LocationSvc.detectLocation();
+            if (loc.method === "ip") {
+                Storage.showToast("Using approximate IP city location", "info");
+            }
+            await fetchHospitalsForSection(loc.lat, loc.lon, loc.label, mode);
+        } catch (err) {
+            errEl.textContent = err.message || "Could not detect location. Please type your city or pincode manually.";
+            errEl.classList.remove("hidden");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            refreshIcons();
+        }
     }
 
     function renderDoctorVisitPrep() {

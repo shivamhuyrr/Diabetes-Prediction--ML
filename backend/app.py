@@ -512,121 +512,186 @@ def geocode_location():
         return jsonify({"error": f"Geocoding failed: {str(e)}"}), 502
 
 
+@app.route("/ip-location", methods=["GET"])
+def ip_location():
+    """Fallback approximate geolocation based on caller IP when browser GPS is unavailable."""
+    try:
+        forwarded = request.headers.get("X-Forwarded-For", "")
+        client_ip = forwarded.split(",")[0].strip() if forwarded else ""
+        url = f"https://ipwho.is/{client_ip}" if client_ip else "https://ipwho.is/"
+        resp = requests.get(url, headers={"User-Agent": "SharnaHealthcare/1.0"}, timeout=6)
+        data = resp.json()
+        if data.get("success") and data.get("latitude") is not None and data.get("longitude") is not None:
+            city = ", ".join(p for p in [data.get("city"), data.get("region"), data.get("country")] if p)
+            return jsonify({
+                "lat": float(data["latitude"]),
+                "lon": float(data["longitude"]),
+                "label": city or "Approximate IP Location",
+            })
+        return jsonify({"error": "IP geolocation unavailable"}), 502
+    except Exception as e:
+        return jsonify({"error": f"IP geolocation failed: {str(e)}"}), 502
+
+
+def _fetch_nominatim_facilities(lat: float, lon: float, radius_km: float) -> List[Dict[str, Any]]:
+    """Query OpenStreetMap Nominatim bounded search for real nearby hospitals and clinics."""
+    d_lat = min(radius_km / 111.0, 1.5)
+    cos_lat = max(abs(math.cos(math.radians(lat))), 0.1)
+    d_lon = min(radius_km / (111.0 * cos_lat), 2.0)
+    viewbox = f"{lon - d_lon},{lat + d_lat},{lon + d_lon},{lat - d_lat}"
+
+    facilities: List[Dict[str, Any]] = []
+    seen = set()
+
+    for term, default_type in [("hospital", "Hospital"), ("clinic", "Clinic")]:
+        try:
+            resp = requests.get(
+                "https://nominatim.openstreetmap.org/search",
+                params={
+                    "q": term,
+                    "format": "jsonv2",
+                    "addressdetails": 1,
+                    "extratags": 1,
+                    "bounded": 1,
+                    "viewbox": viewbox,
+                    "limit": 25,
+                },
+                headers={"User-Agent": "SharnaHealthcare/1.0"},
+                timeout=10,
+            )
+            if resp.status_code != 200:
+                continue
+            items = resp.json()
+        except Exception:
+            continue
+
+        for item in items:
+            el_lat = item.get("lat")
+            el_lon = item.get("lon")
+            if el_lat is None or el_lon is None:
+                continue
+            dist = round(_haversine_km(lat, lon, float(el_lat), float(el_lon)), 1)
+            if dist > radius_km:
+                continue
+
+            name = (item.get("name") or item.get("display_name", "").split(",")[0]).strip()
+            if not name:
+                continue
+            key = name.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+
+            ext = item.get("extratags") or {}
+            address = item.get("display_name") or "Address not listed — open Directions"
+            raw_type = (item.get("type") or default_type).replace("_", " ").title()
+            is_emergency = ext.get("emergency") == "yes"
+            timings = ext.get("opening_hours") or ("24/7 (Emergency)" if is_emergency else "Timings not listed — call ahead")
+            phone = ext.get("contact:phone") or ext.get("phone") or "Not listed"
+            speciality = ext.get("healthcare:speciality") or ext.get("speciality") or "General Medicine & Diabetes Care"
+            doctor_info = ext.get("doctor") or ext.get("operator") or "Contact reception for on-duty Physician / Diabetologist"
+
+            facilities.append({
+                "name": name,
+                "type": raw_type,
+                "distance_km": dist,
+                "address": address,
+                "timings": timings,
+                "phone": phone,
+                "doctor_info": doctor_info,
+                "speciality": speciality.replace(";", ", ").title(),
+                "emergency": is_emergency,
+                "lat": float(el_lat),
+                "lon": float(el_lon),
+                "maps_url": f"https://www.google.com/maps/search/?api=1&query={el_lat},{el_lon}",
+            })
+    return facilities
+
+
+def _fetch_overpass_facilities(lat: float, lon: float, radius_km: float) -> List[Dict[str, Any]]:
+    """Secondary fallback via Overpass API with strict JSON response validation."""
+    radius_m = int(radius_km * 1000)
+    query = f"""
+    [out:json][timeout:12];
+    (
+      node["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
+      way["amenity"="hospital"](around:{radius_m},{lat},{lon});
+    );
+    out center 40;
+    """
+    facilities: List[Dict[str, Any]] = []
+    seen = set()
+
+    for endpoint in ["https://overpass-api.de/api/interpreter", "https://lz4.overpass-api.de/api/interpreter"]:
+        try:
+            resp = requests.post(endpoint, data={"data": query}, headers={"User-Agent": "SharnaHealthcare/1.0"}, timeout=12)
+            if resp.status_code != 200 or not resp.text.strip().startswith("{"):
+                continue
+            elements = resp.json().get("elements", [])
+            for el in elements:
+                tags = el.get("tags") or {}
+                name = (tags.get("name") or "").strip()
+                if not name or name.lower() in seen:
+                    continue
+                el_lat = el.get("lat") or (el.get("center") or {}).get("lat")
+                el_lon = el.get("lon") or (el.get("center") or {}).get("lon")
+                if el_lat is None or el_lon is None:
+                    continue
+                seen.add(name.lower())
+                dist = round(_haversine_km(lat, lon, float(el_lat), float(el_lon)), 1)
+                addr_parts = [
+                    tags.get("addr:housenumber"), tags.get("addr:street"), tags.get("addr:suburb"),
+                    tags.get("addr:city") or tags.get("addr:town"), tags.get("addr:state"), tags.get("addr:postcode"),
+                ]
+                address = tags.get("addr:full") or ", ".join(p for p in addr_parts if p) or "Address not listed — open Directions"
+                is_emergency = tags.get("emergency") == "yes"
+                facilities.append({
+                    "name": name,
+                    "type": tags.get("amenity", "hospital").replace("_", " ").title(),
+                    "distance_km": dist,
+                    "address": address,
+                    "timings": tags.get("opening_hours") or ("24/7 (Emergency)" if is_emergency else "Timings not listed — call ahead"),
+                    "phone": tags.get("contact:phone") or tags.get("phone") or "Not listed",
+                    "doctor_info": tags.get("doctor") or tags.get("operator") or "Contact reception for on-duty Physician / Diabetologist",
+                    "speciality": (tags.get("healthcare:speciality") or "General Medicine & Diabetes Care").replace(";", ", ").title(),
+                    "emergency": is_emergency,
+                    "lat": float(el_lat),
+                    "lon": float(el_lon),
+                    "maps_url": f"https://www.google.com/maps/search/?api=1&query={el_lat},{el_lon}",
+                })
+            if facilities:
+                break
+        except Exception:
+            continue
+    return facilities
+
+
 @app.route("/nearby-hospitals", methods=["POST"])
 def nearby_hospitals():
-    """Find real nearby hospitals and clinics within up to 100 km using OpenStreetMap Overpass API."""
+    """Find real nearby hospitals and clinics within up to 100 km using Nominatim + Overpass fallback."""
     try:
         data = request.get_json(silent=True) or {}
         lat = float(data["lat"])
         lon = float(data["lon"])
         radius_km = min(max(float(data.get("radius_km", 25)), 1.0), 100.0)
-        radius_m = int(radius_km * 1000)
     except (KeyError, TypeError, ValueError):
         return jsonify({"error": "Valid numeric 'lat' and 'lon' are required."}), 400
 
-    # Skip heavy relations on very wide (>50km) searches so Overpass stays fast
-    if radius_km > 50:
-        overpass_query = f"""
-        [out:json][timeout:20];
-        (
-          node["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
-          way["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
-        );
-        out center 80;
-        """
-    else:
-        overpass_query = f"""
-        [out:json][timeout:20];
-        (
-          node["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
-          way["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
-          relation["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
-        );
-        out center 80;
-        """
-
-    overpass_endpoints = [
-        "https://overpass-api.de/api/interpreter",
-        "https://overpass.kumi.systems/api/interpreter",
-    ]
-    elements = None
-    last_err = None
-    for endpoint in overpass_endpoints:
-        try:
-            resp = requests.post(
-                endpoint,
-                data={"data": overpass_query},
-                headers={"User-Agent": "SharnaHealthcare/1.0"},
-                timeout=22,
-            )
-            resp.raise_for_status()
-            elements = resp.json().get("elements", [])
-            break
-        except Exception as e:
-            last_err = e
-
-    if elements is None:
-        return jsonify({"error": f"Hospital directory service temporarily unavailable: {str(last_err)}"}), 502
-
-    facilities: List[Dict[str, Any]] = []
-    seen_names = set()
-
-    for el in elements:
-        tags = el.get("tags") or {}
-        name = (tags.get("name") or "").strip()
-        if not name:
-            continue
-        key = name.lower()
-        if key in seen_names:
-            continue
-        seen_names.add(key)
-
-        el_lat = el.get("lat") or (el.get("center") or {}).get("lat")
-        el_lon = el.get("lon") or (el.get("center") or {}).get("lon")
-        if el_lat is None or el_lon is None:
-            continue
-
-        dist = round(_haversine_km(lat, lon, float(el_lat), float(el_lon)), 1)
-
-        addr_parts = [
-            tags.get("addr:housenumber"),
-            tags.get("addr:street"),
-            tags.get("addr:suburb"),
-            tags.get("addr:city") or tags.get("addr:town") or tags.get("addr:village"),
-            tags.get("addr:state"),
-            tags.get("addr:postcode"),
-        ]
-        address = tags.get("addr:full") or ", ".join(p for p in addr_parts if p)
-        if not address:
-            address = "Address not listed in OpenStreetMap (use Directions)"
-
-        amenity = tags.get("amenity", "hospital").replace("_", " ").title()
-        opening_hours = tags.get("opening_hours") or ("24/7 (Emergency)" if tags.get("emergency") == "yes" else "Timings not listed — call ahead")
-        phone = tags.get("contact:phone") or tags.get("phone") or "Not listed"
-        speciality = tags.get("healthcare:speciality") or tags.get("speciality") or "General Medicine & Diabetes Care"
-        doctor_or_operator = tags.get("doctor") or tags.get("operator") or "Contact reception for on-duty Diabetologist / Physician"
-
-        facilities.append({
-            "name": name,
-            "type": amenity,
-            "distance_km": dist,
-            "address": address,
-            "timings": opening_hours,
-            "phone": phone,
-            "doctor_info": doctor_or_operator,
-            "speciality": speciality.replace(";", ", ").title(),
-            "emergency": tags.get("emergency") == "yes",
-            "lat": float(el_lat),
-            "lon": float(el_lon),
-            "maps_url": f"https://www.google.com/maps/search/?api=1&query={el_lat},{el_lon}",
-        })
+    facilities = _fetch_nominatim_facilities(lat, lon, radius_km)
+    if len(facilities) < 5:
+        extra = _fetch_overpass_facilities(lat, lon, radius_km)
+        seen = {f["name"].lower() for f in facilities}
+        for item in extra:
+            if item["name"].lower() not in seen:
+                facilities.append(item)
+                seen.add(item["name"].lower())
 
     facilities.sort(key=lambda x: x["distance_km"])
     return jsonify({
         "center": {"lat": lat, "lon": lon},
         "radius_km": radius_km,
-        "count": len(facilities[:30]),
-        "hospitals": facilities[:30],
+        "count": len(facilities[:35]),
+        "hospitals": facilities[:35],
     })
 
 

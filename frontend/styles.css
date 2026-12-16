@@ -1,5 +1,6 @@
-/* Sharna Healthcare Design Tokens & Utilities */
+/* Sharna Healthcare Design Tokens & Reliable Light/Dark Theme System */
 :root {
+    color-scheme: light;
     --bg-app: #f6fafb;
     --bg-card: #ffffff;
     --bg-subtle: #eef6f7;
@@ -7,16 +8,18 @@
     --text-primary: #0f172a;
     --text-secondary: #475569;
     --brand-navy: #0f172a;
-    --brand-teal: #0d9488;
+    --brand-teal: #0D8A8C;
+    --brand-coral: #F06A5A;
 }
 
 html.dark {
+    color-scheme: dark;
     --bg-app: #0b131e;
     --bg-card: #111c2b;
     --bg-subtle: #172638;
     --border-subtle: #22354a;
     --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
+    --text-secondary: #cbd5e1;
 }
 
 body {
@@ -24,6 +27,17 @@ body {
     background-color: var(--bg-app);
     color: var(--text-primary);
     transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Ensure native form controls & options always have readable contrast */
+html.dark select,
+html.dark input,
+html.dark textarea {
+    color: #f1f5f9;
+}
+html.dark select option {
+    background-color: #111c2b;
+    color: #f1f5f9;
 }
 
 h1, h2, h3, h4, .font-display {
@@ -36,13 +50,13 @@ h1, h2, h3, h4, .font-display {
 
 .hero-mesh {
     background:
-        radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.12) 0px, transparent 55%),
-        radial-gradient(at 100% 0%, rgba(37, 99, 235, 0.08) 0px, transparent 55%);
+        radial-gradient(at 0% 0%, rgba(13, 138, 140, 0.12) 0px, transparent 55%),
+        radial-gradient(at 100% 0%, rgba(240, 106, 90, 0.08) 0px, transparent 55%);
 }
 html.dark .hero-mesh {
     background:
-        radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.22) 0px, transparent 55%),
-        radial-gradient(at 100% 0%, rgba(56, 189, 248, 0.12) 0px, transparent 55%);
+        radial-gradient(at 0% 0%, rgba(13, 138, 140, 0.24) 0px, transparent 55%),
+        radial-gradient(at 100% 0%, rgba(240, 106, 90, 0.12) 0px, transparent 55%);
 }
 
 /* Custom Range Slider */
@@ -64,14 +78,14 @@ input[type="range"].metric-slider::-webkit-slider-thumb {
     width: 17px;
     height: 17px;
     border-radius: 9999px;
-    background: #0d9488;
+    background: #0D8A8C;
     border: 2.5px solid #ffffff;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
     transition: transform 0.15s ease, background-color 0.15s ease;
 }
 input[type="range"].metric-slider::-webkit-slider-thumb:hover {
     transform: scale(1.15);
-    background: #0f766e;
+    background: #0a6e70;
 }
 
 /* Scrollbar */
@@ -116,7 +130,6 @@ html.dark .sidebar-scroll::-webkit-scrollbar-thumb {
     transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
 }
 
-/* Leaflet map rounded border */
 .leaflet-container {
     border-radius: 1rem;
     z-index: 1;

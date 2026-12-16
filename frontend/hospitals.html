@@ -10,9 +10,14 @@
     <link rel="preconnect" href="https://diabetes-prediction-ml-o4zt.onrender.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+    <script>
+        if (localStorage.getItem("sharna_theme") === "dark") {
+            document.documentElement.classList.add("dark");
+        }
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = { darkMode: 'class' };
+        tailwind.config = { darkMode: "class" };
     </script>
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
@@ -57,9 +62,9 @@
 
             <div class="p-3 border-t border-[#dce9eb] dark:border-[#1f3347]">
                 <button id="theme-toggle-btn" class="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] text-xs font-semibold text-[#475569] dark:text-[#b7c9d4] hover:bg-[#eef6f7] dark:hover:bg-[#172638] transition">
-                    <i id="theme-icon-moon" data-lucide="moon" class="w-3.5 h-3.5"></i>
-                    <i id="theme-icon-sun" data-lucide="sun" class="w-3.5 h-3.5 hidden"></i>
-                    <span>Toggle Theme</span>
+                    <span id="theme-icon-moon" class="inline-flex"><i data-lucide="moon" class="w-3.5 h-3.5"></i></span>
+                    <span id="theme-icon-sun" class="hidden inline-flex"><i data-lucide="sun" class="w-3.5 h-3.5"></i></span>
+                    <span id="theme-label">Dark Mode</span>
                 </button>
             </div>
         </aside>

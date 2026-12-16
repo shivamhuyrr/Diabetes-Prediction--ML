@@ -69,17 +69,22 @@ window.SharnaStorage = (function () {
         const html = document.documentElement;
         const moon = document.getElementById("theme-icon-moon");
         const sun = document.getElementById("theme-icon-sun");
+        const label = document.getElementById("theme-label");
         if (theme === "dark") {
             html.classList.add("dark");
             moon?.classList.add("hidden");
             sun?.classList.remove("hidden");
+            if (label) label.textContent = "Light Mode";
         } else {
             html.classList.remove("dark");
             moon?.classList.remove("hidden");
             sun?.classList.add("hidden");
+            if (label) label.textContent = "Dark Mode";
         }
         localStorage.setItem(KEYS.THEME, theme);
-        if (typeof onThemeChange === "function") onThemeChange(theme);
+        if (typeof onThemeChange === "function") {
+            try { onThemeChange(theme); } catch (e) { console.error("Theme callback error:", e); }
+        }
     }
 
     function initTheme(onThemeChange) {

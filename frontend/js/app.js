@@ -83,6 +83,9 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
 
         if (sectionId === "dashboard") renderDashboard();
+        if (sectionId === "results" && lastPrediction?.feature_importances) {
+            Charts.renderFeatureImportance(lastPrediction.feature_importances);
+        }
         if (sectionId === "history") renderHistorySection();
         if (sectionId === "reports") renderReportsSection();
         if (sectionId === "doctors") {
@@ -92,7 +95,10 @@
         if (sectionId === "hospitals") {
             setTimeout(() => window.dispatchEvent(new Event("resize")), 120);
         }
-        if (sectionId === "guide" && !datasetStatsLoaded) loadDatasetStats();
+        if (sectionId === "guide") {
+            if (!datasetStatsLoaded) loadDatasetStats();
+            else if (cachedDatasetStats) Charts.renderDatasetStats(cachedDatasetStats);
+        }
     }
 
     // =========================================================================
@@ -781,18 +787,36 @@
         }
     }
 
+    function refreshVisibleChartsForTheme() {
+        try {
+            const isVisible = id => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains("hidden");
+            };
+            if (isVisible("section-results") && lastPrediction?.feature_importances) {
+                Charts.renderFeatureImportance(lastPrediction.feature_importances);
+            }
+            if (isVisible("section-guide") && datasetStatsLoaded && cachedDatasetStats) {
+                Charts.renderDatasetStats(cachedDatasetStats);
+            }
+            if (isVisible("section-dashboard")) {
+                Charts.renderHistoryTrend(Storage.getHistory(), "dashboard-mini-trend");
+            }
+            if (isVisible("section-history")) {
+                Charts.renderHistoryTrend(Storage.getHistory(), "history-trend-chart");
+            }
+        } catch (err) {
+            console.error("Chart theme update error:", err);
+        }
+    }
+
     // =========================================================================
     // 9. INITIALIZATION & EVENT BINDINGS
     // =========================================================================
     document.addEventListener("DOMContentLoaded", () => {
-        Storage.initTheme(() => {
-            if (lastPrediction?.feature_importances) Charts.renderFeatureImportance(lastPrediction.feature_importances);
-            if (datasetStatsLoaded && cachedDatasetStats) Charts.renderDatasetStats(cachedDatasetStats);
-            Charts.renderHistoryTrend(Storage.getHistory(), "dashboard-mini-trend");
-            Charts.renderHistoryTrend(Storage.getHistory(), "history-trend-chart");
-        });
+        Storage.initTheme(refreshVisibleChartsForTheme);
 
-        if (window.lucide) lucide.createIcons();
+        refreshIcons();
         Api.checkHealth();
         Api.initSettingsModal();
         Chatbot.init(() => ({ patientData: lastPatientData, lastPrediction }));
@@ -813,12 +837,7 @@
         // Theme toggle
         document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
             const isDark = document.documentElement.classList.contains("dark");
-            Storage.applyTheme(isDark ? "light" : "dark", () => {
-                if (lastPrediction?.feature_importances) Charts.renderFeatureImportance(lastPrediction.feature_importances);
-                if (datasetStatsLoaded && cachedDatasetStats) Charts.renderDatasetStats(cachedDatasetStats);
-                Charts.renderHistoryTrend(Storage.getHistory(), "dashboard-mini-trend");
-                Charts.renderHistoryTrend(Storage.getHistory(), "history-trend-chart");
-            });
+            Storage.applyTheme(isDark ? "light" : "dark", refreshVisibleChartsForTheme);
         });
 
         // Mode switcher (Take Test)

@@ -36,6 +36,7 @@ let chatHistory = [];
 let featureImportanceChart = null;
 let outcomeDistChart = null;
 let averagesBarChart = null;
+let historyTrendChart = null;
 let datasetStatsLoaded = false;
 
 function getDefaultApiUrl() {
@@ -484,9 +485,43 @@ function updateHistoryBadge() {
 
 function renderHistory() {
     const container = document.getElementById("history-list");
-    const history = getHistory();
+    const allHistory = getHistory();
+    const filterVal = document.getElementById("history-filter-select")?.value || "all";
+
+    // Update Dashboard KPIs
+    const totalCountEl = document.getElementById("dash-total-count");
+    const avgRiskEl = document.getElementById("dash-avg-risk");
+    const latestTierEl = document.getElementById("dash-latest-tier");
+    const latestDateEl = document.getElementById("dash-latest-date");
+    const highCountEl = document.getElementById("dash-high-count");
+
+    if (totalCountEl) totalCountEl.textContent = String(allHistory.length);
+    if (allHistory.length) {
+        const probs = allHistory.map(e => (e.prediction.confidence_scores?.Diabetic || 0) * 100);
+        const avg = probs.reduce((a, b) => a + b, 0) / probs.length;
+        const highCount = allHistory.filter(e => ["High", "Very High"].includes(e.prediction.risk_tier)).length;
+        if (avgRiskEl) avgRiskEl.textContent = `${avg.toFixed(1)}%`;
+        if (latestTierEl) latestTierEl.textContent = allHistory[0].prediction.risk_tier || "—";
+        if (latestDateEl) latestDateEl.textContent = allHistory[0].timestamp;
+        if (highCountEl) highCountEl.textContent = String(highCount);
+    } else {
+        if (avgRiskEl) avgRiskEl.textContent = "—";
+        if (latestTierEl) latestTierEl.textContent = "—";
+        if (latestDateEl) latestDateEl.textContent = "No runs yet";
+        if (highCountEl) highCountEl.textContent = "0";
+    }
+
+    renderHistoryTrendChart(allHistory);
+
+    const history = allHistory.filter(entry => {
+        if (filterVal === "lifestyle_no_lab") return entry.prediction.screening_mode === "lifestyle_no_lab";
+        if (filterVal === "clinical_lab") return entry.prediction.screening_mode !== "lifestyle_no_lab";
+        if (filterVal === "elevated") return ["High", "Very High"].includes(entry.prediction.risk_tier);
+        return true;
+    });
+
     if (!history.length) {
-        container.innerHTML = `<p class="text-sm text-[#475467] dark:text-[#94a3b8] py-8 text-center">No assessments saved yet. Run a screening to record history.</p>`;
+        container.innerHTML = `<p class="text-sm text-[#475467] dark:text-[#94a3b8] py-8 text-center">No matching assessments found. Run a screening to record history.</p>`;
         return;
     }
 
@@ -527,6 +562,68 @@ function renderHistory() {
         });
         container.appendChild(row);
     });
+}
+
+function renderHistoryTrendChart(allHistory) {
+    const ctx = document.getElementById("history-trend-chart");
+    if (!ctx) return;
+    const c = getChartColors();
+    const chronological = [...allHistory].reverse();
+    if (historyTrendChart) historyTrendChart.destroy();
+
+    historyTrendChart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: chronological.map((e, idx) => `#${idx + 1} (${e.timestamp.split(",")[0]})`),
+            datasets: [{
+                label: "Estimated Risk (%)",
+                data: chronological.map(e => Number(((e.prediction.confidence_scores?.Diabetic || 0) * 100).toFixed(1))),
+                borderColor: "#0e7c86",
+                backgroundColor: "rgba(14, 124, 134, 0.14)",
+                fill: true,
+                tension: 0.35,
+                pointRadius: 4,
+                pointBackgroundColor: "#1b2a4a"
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: c.text } } },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: c.text, font: { size: 11 } } },
+                y: { beginAtZero: true, max: 100, grid: { color: c.grid }, ticks: { color: c.text } }
+            }
+        }
+    });
+}
+
+function exportHistoryCsv() {
+    const history = getHistory();
+    if (!history.length) {
+        showToast("No history records to export", "info");
+        return;
+    }
+    const rows = [["Timestamp", "Mode", "Outcome", "Risk_Tier", "Risk_Percent"]];
+    history.forEach(e => {
+        const prob = ((e.prediction.confidence_scores?.Diabetic || 0) * 100).toFixed(1);
+        rows.push([
+            `"${e.timestamp}"`,
+            e.prediction.screening_mode || "clinical_lab",
+            e.prediction.prediction_label,
+            e.prediction.risk_tier,
+            prob
+        ]);
+    });
+    const csv = rows.map(r => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sharna-healthcare-history.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Exported history CSV", "success");
 }
 
 // --- Chatbot ---
@@ -852,7 +949,9 @@ document.addEventListener("DOMContentLoaded", () => {
         sendChatMessage("Explain my latest result and what I should focus on.");
     });
 
-    // History clear
+    // History clear, filter & export
+    document.getElementById("history-filter-select")?.addEventListener("change", renderHistory);
+    document.getElementById("export-history-csv-btn")?.addEventListener("click", exportHistoryCsv);
     document.getElementById("clear-history-btn").addEventListener("click", () => {
         localStorage.removeItem(STORAGE_KEYS.HISTORY);
         updateHistoryBadge();

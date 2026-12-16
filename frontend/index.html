@@ -53,8 +53,12 @@
                     Clinical Guide &amp; Stats
                 </button>
                 <button data-tab="history" class="tab-nav-btn px-4 py-1.5 rounded-lg text-sm font-medium text-[#475467] dark:text-[#b7c9d4] hover:text-[#101828] dark:hover:text-white transition">
-                    History <span id="history-count-badge" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-[#dce9eb] dark:bg-[#1f3347] text-[#1b2a4a] dark:text-[#cbd5e1] tabular-nums">0</span>
+                    Dashboard &amp; History <span id="history-count-badge" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-[#dce9eb] dark:bg-[#1f3347] text-[#1b2a4a] dark:text-[#cbd5e1] tabular-nums">0</span>
                 </button>
+                <a href="hospitals.html" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold text-[#0e7c86] dark:text-[#5eead4] hover:bg-white dark:hover:bg-[#0d1722] transition inline-flex items-center gap-1.5">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                    <span>Nearby Hospitals</span>
+                </a>
             </nav>
 
             <!-- Right Controls -->
@@ -77,7 +81,8 @@
         <div class="md:hidden flex border-t border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#0d1722] px-3 py-1.5 gap-1">
             <button data-tab="predictor" class="tab-nav-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#162434] text-[#101828] dark:text-white shadow-sm">Screening</button>
             <button data-tab="insights" class="tab-nav-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-[#475467] dark:text-[#b7c9d4]">Guide &amp; Stats</button>
-            <button data-tab="history" class="tab-nav-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-[#475467] dark:text-[#b7c9d4]">History</button>
+            <button data-tab="history" class="tab-nav-btn flex-1 py-1.5 rounded-lg text-xs font-medium text-[#475467] dark:text-[#b7c9d4]">Dashboard</button>
+            <a href="hospitals.html" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-[#0e7c86] dark:text-[#5eead4] text-center">Hospitals</a>
         </div>
     </header>
 
@@ -468,6 +473,10 @@
                                         <i data-lucide="message-square-text" class="w-3.5 h-3.5"></i>
                                         Ask Sharna AI
                                     </button>
+                                    <a href="hospitals.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1b2a4a] text-white hover:opacity-90 text-xs font-semibold transition">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                                        Find Nearby Hospitals
+                                    </a>
                                     <button type="button" id="copy-report-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#edf5f6] dark:bg-[#162434] text-[#101828] dark:text-slate-200 hover:opacity-90 text-xs font-semibold transition">
                                         <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                                         Copy Summary
@@ -597,17 +606,66 @@
             </div>
         </section>
 
-        <!-- TAB 3: HISTORY -->
-        <section id="tab-history" class="tab-panel hidden animate-fade-up">
-            <div class="bg-white dark:bg-[#101b27] rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm p-6">
+        <!-- TAB 3: PATIENT DASHBOARD & HISTORY -->
+        <section id="tab-history" class="tab-panel hidden space-y-6 animate-fade-up">
+            <!-- KPI Row -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-[#101b27] p-5 rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm">
+                    <span class="text-xs font-semibold text-slate-400 uppercase">Total Screenings</span>
+                    <p id="dash-total-count" class="text-2xl font-extrabold text-[#101828] dark:text-white mt-1 tabular-nums">0</p>
+                    <span class="text-xs text-[#475467] dark:text-[#94a3b8]">Saved in browser</span>
+                </div>
+                <div class="bg-white dark:bg-[#101b27] p-5 rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm">
+                    <span class="text-xs font-semibold text-slate-400 uppercase">Average Risk</span>
+                    <p id="dash-avg-risk" class="text-2xl font-extrabold text-[#0e7c86] dark:text-[#5eead4] mt-1 tabular-nums">—</p>
+                    <span class="text-xs text-[#475467] dark:text-[#94a3b8]">Across all checks</span>
+                </div>
+                <div class="bg-white dark:bg-[#101b27] p-5 rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm">
+                    <span class="text-xs font-semibold text-slate-400 uppercase">Latest Risk Tier</span>
+                    <p id="dash-latest-tier" class="text-2xl font-extrabold text-[#101828] dark:text-white mt-1">—</p>
+                    <span id="dash-latest-date" class="text-xs text-[#475467] dark:text-[#94a3b8]">No runs yet</span>
+                </div>
+                <div class="bg-white dark:bg-[#101b27] p-5 rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm">
+                    <span class="text-xs font-semibold text-slate-400 uppercase">Elevated Alerts</span>
+                    <p id="dash-high-count" class="text-2xl font-extrabold text-rose-600 mt-1 tabular-nums">0</p>
+                    <span class="text-xs text-[#475467] dark:text-[#94a3b8]">High / Very High tier</span>
+                </div>
+            </div>
+
+            <!-- Trend Chart -->
+            <div class="bg-white dark:bg-[#101b27] p-6 rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm">
                 <div class="flex items-center justify-between mb-4">
                     <div>
-                        <h2 class="text-lg font-bold text-[#101828] dark:text-white">Assessment History</h2>
-                        <p class="text-xs text-[#475467] dark:text-[#94a3b8]">Stored locally in your browser</p>
+                        <h3 class="text-sm font-bold text-[#101828] dark:text-white">Diabetes Risk Trend Over Time</h3>
+                        <p class="text-xs text-[#475467] dark:text-[#94a3b8]">Tracks your estimated risk % across previous assessments</p>
                     </div>
-                    <button id="clear-history-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 transition">
-                        Clear History
-                    </button>
+                </div>
+                <div class="h-56">
+                    <canvas id="history-trend-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- History List -->
+            <div class="bg-white dark:bg-[#101b27] rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] shadow-sm p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-[#101828] dark:text-white">Previous Results &amp; History</h2>
+                        <p class="text-xs text-[#475467] dark:text-[#94a3b8]">Filter, reload, or export your saved screening records</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="history-filter-select" class="px-3 py-1.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-xs font-semibold outline-none">
+                            <option value="all">All Assessments</option>
+                            <option value="lifestyle_no_lab">No-Lab Lifestyle</option>
+                            <option value="clinical_lab">Lab Report</option>
+                            <option value="elevated">High / Very High Only</option>
+                        </select>
+                        <button id="export-history-csv-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] hover:opacity-90 transition">
+                            Export CSV
+                        </button>
+                        <button id="clear-history-btn" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 transition">
+                            Clear All
+                        </button>
+                    </div>
                 </div>
                 <div id="history-list" class="space-y-3"></div>
             </div>

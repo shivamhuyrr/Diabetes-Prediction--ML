@@ -1,3 +1,4 @@
+import math
 import os
 from typing import Any, Dict, List, Tuple
 from flask import Flask, request, jsonify
@@ -5,6 +6,7 @@ from flask_cors import CORS
 import joblib
 import numpy as np
 import pandas as pd
+import requests
 
 from chatbot import generate_chat_response
 
@@ -468,6 +470,142 @@ def predict_lifestyle():
         })
     except Exception as e:
         return jsonify({"error": f"Lifestyle screening failed: {str(e)}"}), 500
+
+
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Compute great-circle distance in kilometers between two GPS coordinates."""
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+@app.route("/geocode", methods=["POST"])
+def geocode_location():
+    """Convert a city, town, or postal code into latitude/longitude via OpenStreetMap Nominatim."""
+    try:
+        data = request.get_json(silent=True) or {}
+        query = str(data.get("query", "")).strip()
+        if not query:
+            return jsonify({"error": "Location query cannot be empty"}), 400
+
+        resp = requests.get(
+            "https://nominatim.openstreetmap.org/search",
+            params={"q": query, "format": "json", "limit": 1},
+            headers={"User-Agent": "SharnaHealthcare/1.0"},
+            timeout=10,
+        )
+        resp.raise_for_status()
+        results = resp.json()
+        if not results:
+            return jsonify({"error": f"Could not find coordinates for '{query}'."}), 404
+
+        top = results[0]
+        return jsonify({
+            "lat": float(top["lat"]),
+            "lon": float(top["lon"]),
+            "display_name": top.get("display_name", query),
+        })
+    except Exception as e:
+        return jsonify({"error": f"Geocoding failed: {str(e)}"}), 502
+
+
+@app.route("/nearby-hospitals", methods=["POST"])
+def nearby_hospitals():
+    """Find real nearby hospitals and clinics within up to 100 km using OpenStreetMap Overpass API."""
+    try:
+        data = request.get_json(silent=True) or {}
+        lat = float(data["lat"])
+        lon = float(data["lon"])
+        radius_km = min(max(float(data.get("radius_km", 25)), 1.0), 100.0)
+        radius_m = int(radius_km * 1000)
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"error": "Valid numeric 'lat' and 'lon' are required."}), 400
+
+    overpass_query = f"""
+    [out:json][timeout:25];
+    (
+      node["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
+      way["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
+      relation["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
+    );
+    out center 60;
+    """
+
+    try:
+        resp = requests.post(
+            "https://overpass-api.de/api/interpreter",
+            data={"data": overpass_query},
+            headers={"User-Agent": "SharnaHealthcare/1.0"},
+            timeout=28,
+        )
+        resp.raise_for_status()
+        elements = resp.json().get("elements", [])
+    except Exception as e:
+        return jsonify({"error": f"Hospital directory service temporarily unavailable: {str(e)}"}), 502
+
+    facilities: List[Dict[str, Any]] = []
+    seen_names = set()
+
+    for el in elements:
+        tags = el.get("tags") or {}
+        name = (tags.get("name") or "").strip()
+        if not name:
+            continue
+        key = name.lower()
+        if key in seen_names:
+            continue
+        seen_names.add(key)
+
+        el_lat = el.get("lat") or (el.get("center") or {}).get("lat")
+        el_lon = el.get("lon") or (el.get("center") or {}).get("lon")
+        if el_lat is None or el_lon is None:
+            continue
+
+        dist = round(_haversine_km(lat, lon, float(el_lat), float(el_lon)), 1)
+
+        addr_parts = [
+            tags.get("addr:housenumber"),
+            tags.get("addr:street"),
+            tags.get("addr:suburb"),
+            tags.get("addr:city") or tags.get("addr:town") or tags.get("addr:village"),
+            tags.get("addr:state"),
+            tags.get("addr:postcode"),
+        ]
+        address = tags.get("addr:full") or ", ".join(p for p in addr_parts if p)
+        if not address:
+            address = "Address not listed in OpenStreetMap (use Directions)"
+
+        amenity = tags.get("amenity", "hospital").replace("_", " ").title()
+        opening_hours = tags.get("opening_hours") or ("24/7 (Emergency)" if tags.get("emergency") == "yes" else "Timings not listed — call ahead")
+        phone = tags.get("contact:phone") or tags.get("phone") or "Not listed"
+        speciality = tags.get("healthcare:speciality") or tags.get("speciality") or "General Medicine & Diabetes Care"
+        doctor_or_operator = tags.get("doctor") or tags.get("operator") or "Contact reception for on-duty Diabetologist / Physician"
+
+        facilities.append({
+            "name": name,
+            "type": amenity,
+            "distance_km": dist,
+            "address": address,
+            "timings": opening_hours,
+            "phone": phone,
+            "doctor_info": doctor_or_operator,
+            "speciality": speciality.replace(";", ", ").title(),
+            "emergency": tags.get("emergency") == "yes",
+            "lat": float(el_lat),
+            "lon": float(el_lon),
+            "maps_url": f"https://www.google.com/maps/search/?api=1&query={el_lat},{el_lon}",
+        })
+
+    facilities.sort(key=lambda x: x["distance_km"])
+    return jsonify({
+        "center": {"lat": lat, "lon": lon},
+        "radius_km": radius_km,
+        "count": len(facilities[:30]),
+        "hospitals": facilities[:30],
+    })
 
 
 @app.route("/chat", methods=["POST"])

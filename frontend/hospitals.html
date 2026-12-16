@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sharna Healthcare — Nearby Hospitals &amp; Doctors</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://diabetes-prediction-ml-o4zt.onrender.com">
@@ -26,13 +27,14 @@
         <!-- Left Sidebar (consistent across pages & responsive on mobile) -->
         <aside id="hosp-sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 bg-white dark:bg-[#0d1722] border-r border-[#dce9eb] dark:border-[#1f3347] flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
             <div class="h-16 px-4 flex items-center justify-between border-b border-[#dce9eb] dark:border-[#1f3347]">
-                <a href="index.html" class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0f172a] to-[#0d9488] flex items-center justify-center text-white shadow-sm">
-                        <i data-lucide="heart-pulse" class="w-5 h-5"></i>
-                    </div>
+                <a href="index.html" class="flex items-center gap-3">
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none" aria-label="Sharna Healthcare Logo">
+                        <circle cx="32" cy="32" r="25" stroke="#0D8A8C" stroke-width="5.5"/>
+                        <path d="M14 33H22L26.5 20L32 45L37.5 26L41 33H50" stroke="#F06A5A" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
                     <div>
-                        <h1 class="text-sm font-extrabold tracking-tight text-[#0f172a] dark:text-white leading-none">Sharna Healthcare</h1>
-                        <p class="text-[11px] text-[#475569] dark:text-[#94a3b8] mt-0.5">Patient Health Portal</p>
+                        <h1 class="text-[17px] font-bold tracking-tight text-[#181E24] dark:text-white leading-none">Sharna</h1>
+                        <p class="text-[10px] font-semibold tracking-[0.22em] text-[#0D8A8C] dark:text-[#5eead4] uppercase mt-1 leading-none">Healthcare</p>
                     </div>
                 </a>
                 <button id="hosp-sidebar-close" class="lg:hidden p-1.5 rounded-lg text-[#475569]">

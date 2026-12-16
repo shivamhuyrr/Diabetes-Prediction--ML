@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sharna Healthcare — Diabetes Screening &amp; Care Portal</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://diabetes-prediction-ml-o4zt.onrender.com">
@@ -33,17 +34,18 @@
              LEFT NAVIGATION SIDEBAR
         ================================================================ -->
         <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 bg-white dark:bg-[#0d1722] border-r border-[#dce9eb] dark:border-[#1f3347] flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
-            <!-- Brand Header -->
+            <!-- Brand Header (Logo #2: Teal Ring + Coral Pulse) -->
             <div class="h-16 px-4 flex items-center justify-between border-b border-[#dce9eb] dark:border-[#1f3347]">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#1b2a4a] to-[#0e7c86] flex items-center justify-center text-white shadow-sm">
-                        <i data-lucide="heart-pulse" class="w-5 h-5"></i>
-                    </div>
+                <a href="index.html" class="flex items-center gap-3">
+                    <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none" aria-label="Sharna Healthcare Logo">
+                        <circle cx="32" cy="32" r="25" stroke="#0D8A8C" stroke-width="5.5"/>
+                        <path d="M14 33H22L26.5 20L32 45L37.5 26L41 33H50" stroke="#F06A5A" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
                     <div>
-                        <h1 class="text-sm font-extrabold tracking-tight text-[#101828] dark:text-white leading-none">Sharna Healthcare</h1>
-                        <p class="text-[11px] text-[#475467] dark:text-[#94a3b8] mt-0.5">Patient Health Portal</p>
+                        <h1 class="text-[17px] font-bold tracking-tight text-[#181E24] dark:text-white leading-none">Sharna</h1>
+                        <p class="text-[10px] font-semibold tracking-[0.22em] text-[#0D8A8C] dark:text-[#5eead4] uppercase mt-1 leading-none">Healthcare</p>
                     </div>
-                </div>
+                </a>
                 <button id="sidebar-close-btn" class="lg:hidden p-1.5 rounded-lg text-[#475467] hover:bg-[#edf5f6] dark:hover:bg-[#162434]">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
@@ -144,17 +146,23 @@
                 <section id="section-dashboard" class="app-section space-y-6 animate-fade-up">
                     <!-- Welcome Banner -->
                     <div class="hero-mesh rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] bg-white dark:bg-[#101b27] p-6 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-                        <div class="space-y-2 max-w-3xl">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] border border-[#cde6e9] dark:border-[#1e4d55]">
-                                <i data-lucide="shield-check" class="w-3 h-3"></i>
-                                Simple, Accessible Screening for Everyone
-                            </span>
-                            <h3 class="text-xl sm:text-2xl font-extrabold text-[#101828] dark:text-white">
-                                Welcome to Sharna Healthcare
-                            </h3>
-                            <p class="text-sm text-[#475467] dark:text-[#b7c9d4] leading-relaxed">
-                                Check your diabetes risk in 2 minutes using simple lifestyle questions (no blood test needed) or enter lab report numbers. Review your past results, download reports, and find nearby hospitals within 100 km.
-                            </p>
+                        <div class="flex items-start gap-4 max-w-3xl">
+                            <svg class="hidden sm:block w-14 h-14 shrink-0 mt-1" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                                <circle cx="32" cy="32" r="25" stroke="#0D8A8C" stroke-width="5"/>
+                                <path d="M14 33H22L26.5 20L32 45L37.5 26L41 33H50" stroke="#F06A5A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <div class="space-y-2">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#eef8f9] dark:bg-[#133238] text-[#0D8A8C] dark:text-[#5eead4] border border-[#cde6e9] dark:border-[#1e4d55]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#F06A5A]"></span>
+                                    Simple, Accessible Screening for Everyone
+                                </span>
+                                <h3 class="text-xl sm:text-2xl font-extrabold text-[#101828] dark:text-white">
+                                    Welcome to Sharna Healthcare
+                                </h3>
+                                <p class="text-sm text-[#475467] dark:text-[#b7c9d4] leading-relaxed">
+                                    Check your diabetes risk in 2 minutes using simple lifestyle questions (no blood test needed) or enter lab report numbers. Review your past results, download reports, and find nearby hospitals within 100 km.
+                                </p>
+                            </div>
                         </div>
                         <div class="flex flex-wrap gap-3 shrink-0">
                             <button data-goto="take-test" class="px-5 py-3 rounded-xl bg-gradient-to-r from-[#1b2a4a] to-[#0e7c86] text-white text-sm font-semibold shadow-md hover:opacity-95 transition">
@@ -842,9 +850,14 @@
     <!-- Floating Sharna Healthcare AI Chatbot -->
     <div id="chatbot-container" class="fixed bottom-5 right-5 z-40 flex flex-col items-end">
         <div id="chat-window" class="hidden mb-3 w-[calc(100vw-2rem)] sm:w-[400px] h-[520px] max-h-[75vh] bg-white dark:bg-[#101b27] rounded-2xl shadow-2xl border border-[#dce9eb] dark:border-[#1f3347] flex flex-col overflow-hidden animate-fade-up">
-            <div class="bg-gradient-to-r from-[#1b2a4a] to-[#0e7c86] text-white px-4 py-3 flex items-center justify-between">
+            <div class="bg-gradient-to-r from-[#1b2a4a] to-[#0D8A8C] text-white px-4 py-3 flex items-center justify-between">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center"><i data-lucide="bot" class="w-4 h-4"></i></div>
+                    <div class="w-8 h-8 rounded-xl bg-white flex items-center justify-center p-1 shadow-sm">
+                        <svg class="w-full h-full" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                            <circle cx="32" cy="32" r="25" stroke="#0D8A8C" stroke-width="6"/>
+                            <path d="M14 33H22L26.5 20L32 45L37.5 26L41 33H50" stroke="#F06A5A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
                     <div>
                         <h3 class="text-sm font-bold leading-tight">Sharna Healthcare AI</h3>
                         <p id="chat-context-badge" class="text-[11px] text-teal-100">Ready to answer your questions</p>

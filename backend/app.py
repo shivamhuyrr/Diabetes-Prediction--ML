@@ -524,27 +524,49 @@ def nearby_hospitals():
     except (KeyError, TypeError, ValueError):
         return jsonify({"error": "Valid numeric 'lat' and 'lon' are required."}), 400
 
-    overpass_query = f"""
-    [out:json][timeout:25];
-    (
-      node["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
-      way["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
-      relation["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
-    );
-    out center 60;
-    """
+    # Skip heavy relations on very wide (>50km) searches so Overpass stays fast
+    if radius_km > 50:
+        overpass_query = f"""
+        [out:json][timeout:20];
+        (
+          node["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
+          way["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
+        );
+        out center 80;
+        """
+    else:
+        overpass_query = f"""
+        [out:json][timeout:20];
+        (
+          node["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
+          way["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
+          relation["amenity"~"hospital|clinic|doctors"](around:{radius_m},{lat},{lon});
+        );
+        out center 80;
+        """
 
-    try:
-        resp = requests.post(
-            "https://overpass-api.de/api/interpreter",
-            data={"data": overpass_query},
-            headers={"User-Agent": "SharnaHealthcare/1.0"},
-            timeout=28,
-        )
-        resp.raise_for_status()
-        elements = resp.json().get("elements", [])
-    except Exception as e:
-        return jsonify({"error": f"Hospital directory service temporarily unavailable: {str(e)}"}), 502
+    overpass_endpoints = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+    ]
+    elements = None
+    last_err = None
+    for endpoint in overpass_endpoints:
+        try:
+            resp = requests.post(
+                endpoint,
+                data={"data": overpass_query},
+                headers={"User-Agent": "SharnaHealthcare/1.0"},
+                timeout=22,
+            )
+            resp.raise_for_status()
+            elements = resp.json().get("elements", [])
+            break
+        except Exception as e:
+            last_err = e
+
+    if elements is None:
+        return jsonify({"error": f"Hospital directory service temporarily unavailable: {str(last_err)}"}), 502
 
     facilities: List[Dict[str, Any]] = []
     seen_names = set()

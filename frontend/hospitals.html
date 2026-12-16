@@ -11,111 +11,130 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <link rel="stylesheet" href="styles.css">
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-[#0e7c86] selection:text-white">
+<body class="min-h-screen antialiased selection:bg-[#0e7c86] selection:text-white">
 
-    <!-- Top Navigation -->
-    <header class="sticky top-0 z-30 bg-white/90 dark:bg-[#0d1722]/90 backdrop-blur-md border-b border-[#dce9eb] dark:border-[#1f3347]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <a href="index.html" class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1b2a4a] to-[#0e7c86] flex items-center justify-center text-white shadow-md shadow-[#0e7c86]/20">
+    <div class="min-h-screen flex w-full">
+        <!-- Left Sidebar (consistent across pages) -->
+        <aside class="hidden lg:flex sticky top-0 left-0 h-screen w-64 shrink-0 bg-white dark:bg-[#0d1722] border-r border-[#dce9eb] dark:border-[#1f3347] flex-col">
+            <div class="h-16 px-4 flex items-center gap-2.5 border-b border-[#dce9eb] dark:border-[#1f3347]">
+                <a href="index.html" class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#1b2a4a] to-[#0e7c86] flex items-center justify-center text-white shadow-sm">
                     <i data-lucide="heart-pulse" class="w-5 h-5"></i>
                 </a>
                 <div>
-                    <h1 class="text-lg font-extrabold tracking-tight text-[#101828] dark:text-white leading-none">Sharna Healthcare</h1>
-                    <p class="text-xs text-[#475467] dark:text-[#94a3b8] mt-0.5">Nearby Hospitals, Clinics &amp; Specialists (Up to 100 km)</p>
+                    <h1 class="text-sm font-extrabold tracking-tight text-[#101828] dark:text-white leading-none">Sharna Healthcare</h1>
+                    <p class="text-[11px] text-[#475467] dark:text-[#94a3b8] mt-0.5">Patient Health Portal</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
-                <a href="index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#edf5f6] dark:bg-[#162434] text-[#101828] dark:text-white hover:opacity-90 transition">
-                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-                    <span>Back to Screening</span>
-                </a>
-                <button id="theme-toggle-btn" title="Toggle Dark/Light Mode" class="p-2 rounded-xl text-[#475467] dark:text-[#b7c9d4] hover:bg-[#edf5f6] dark:hover:bg-[#162434] transition">
-                    <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4"></i>
-                    <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 hidden"></i>
+            <nav class="flex-1 p-3 space-y-1">
+                <p class="px-3 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Care Menu</p>
+                <a href="index.html#dashboard" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#475467] dark:text-[#b7c9d4] hover:bg-[#edf5f6] dark:hover:bg-[#162434] transition"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard</a>
+                <a href="index.html#take-test" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#475467] dark:text-[#b7c9d4] hover:bg-[#edf5f6] dark:hover:bg-[#162434] transition"><i data-lucide="clipboard-plus" class="w-4 h-4"></i> Take Test</a>
+                <a href="index.html#results" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#475467] dark:text-[#b7c9d4] hover:bg-[#edf5f6] dark:hover:bg-[#162434] transition"><i data-lucide="activity" class="w-4 h-4"></i> Test Results</a>
+                <a href="index.html#reports" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#475467] dark:text-[#b7c9d4] hover:bg-[#edf5f6] dark:hover:bg-[#162434] transition"><i data-lucide="file-text" class="w-4 h-4"></i> My Reports</a>
+                <a href="index.html#history" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#475467] dark:text-[#b7c9d4] hover:bg-[#edf5f6] dark:hover:bg-[#162434] transition"><i data-lucide="history" class="w-4 h-4"></i> History</a>
+                <p class="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Medical Support</p>
+                <a href="hospitals.html" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-[#1b2a4a] text-white shadow-sm transition"><i data-lucide="hospital" class="w-4 h-4"></i> Nearby Hospitals</a>
+                <a href="index.html#doctors" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#475467] dark:text-[#b7c9d4] hover:bg-[#edf5f6] dark:hover:bg-[#162434] transition"><i data-lucide="stethoscope" class="w-4 h-4"></i> Contact Doctors</a>
+                <a href="index.html#guide" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#475467] dark:text-[#b7c9d4] hover:bg-[#edf5f6] dark:hover:bg-[#162434] transition"><i data-lucide="book-open" class="w-4 h-4"></i> Health Guide &amp; Stats</a>
+            </nav>
+
+            <div class="p-3 border-t border-[#dce9eb] dark:border-[#1f3347]">
+                <button id="theme-toggle-btn" class="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] text-xs font-semibold text-[#475467] dark:text-[#b7c9d4] hover:bg-[#edf5f6] dark:hover:bg-[#162434] transition">
+                    <i id="theme-icon-moon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+                    <i id="theme-icon-sun" data-lucide="sun" class="w-3.5 h-3.5 hidden"></i>
+                    <span>Toggle Theme</span>
                 </button>
             </div>
-        </div>
-    </header>
+        </aside>
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        <!-- GPS & Search Controls -->
-        <section class="hero-mesh rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] bg-white dark:bg-[#101b27] p-6 shadow-sm space-y-5">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <!-- Main Full-Width Area -->
+        <div class="flex-1 min-w-0 flex flex-col">
+            <header class="sticky top-0 z-20 h-16 bg-white/90 dark:bg-[#0d1722]/90 backdrop-blur-md border-b border-[#dce9eb] dark:border-[#1f3347] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
                 <div>
-                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] border border-[#cde6e9] dark:border-[#1e4d55] mb-2">
-                        <i data-lucide="navigation" class="w-3 h-3"></i>
-                        <span>Live GPS &amp; OpenStreetMap Directory</span>
+                    <h2 class="text-base sm:text-lg font-extrabold text-[#101828] dark:text-white leading-none">Nearby Hospitals &amp; Doctors</h2>
+                    <p class="text-xs text-[#475467] dark:text-[#94a3b8] mt-1">Live GPS directory within 100 km</p>
+                </div>
+                <a href="index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1b2a4a] text-white hover:opacity-95 transition">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Back to Portal</span>
+                </a>
+            </header>
+
+            <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+                <section class="hero-mesh rounded-2xl border border-[#dce9eb] dark:border-[#1f3347] bg-white dark:bg-[#101b27] p-6 shadow-sm space-y-5">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] border border-[#cde6e9] dark:border-[#1e4d55] mb-2">
+                                <i data-lucide="navigation" class="w-3 h-3"></i>
+                                <span>Live GPS &amp; OpenStreetMap Directory</span>
+                            </div>
+                            <h3 class="text-xl sm:text-2xl font-extrabold text-[#101828] dark:text-white">
+                                Find Nearby Hospitals &amp; Diabetes Care Centers
+                            </h3>
+                            <p class="text-xs sm:text-sm text-[#475467] dark:text-[#b7c9d4] mt-1">
+                                Use your device GPS or search any city/pincode to view hospitals within <strong>100 km</strong> with addresses, timings, doctor/department info, and Google Maps directions.
+                            </p>
+                        </div>
+
+                        <button id="use-gps-btn" class="shrink-0 inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#1b2a4a] to-[#0e7c86] hover:opacity-95 text-white font-semibold text-sm px-5 py-3 rounded-xl shadow-md transition">
+                            <i data-lucide="crosshair" class="w-4 h-4"></i>
+                            <span>Use Live GPS Location</span>
+                        </button>
                     </div>
-                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#101828] dark:text-white">
-                        Find Nearby Hospitals &amp; Diabetes Care Centers
-                    </h2>
-                    <p class="text-xs sm:text-sm text-[#475467] dark:text-[#b7c9d4] mt-1">
-                        Use your device GPS or search any city/pincode to view hospitals within <strong>100 km</strong> with addresses, timings, specialist info, and Google Maps directions.
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-[#dce9eb] dark:border-[#1f3347]">
+                        <form id="manual-location-form" class="md:col-span-6 flex gap-2">
+                            <input type="text" id="manual-location-input" placeholder="Or enter city / area / pincode (e.g., Delhi, Mumbai, 110001)"
+                                class="flex-1 px-3.5 py-2.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm outline-none">
+                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#1b2a4a] text-white text-xs font-semibold shrink-0">Search</button>
+                        </form>
+
+                        <div class="md:col-span-3">
+                            <select id="radius-select" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm font-medium outline-none">
+                                <option value="10">Within 10 km</option>
+                                <option value="25" selected>Within 25 km</option>
+                                <option value="50">Within 50 km</option>
+                                <option value="100">Within 100 km</option>
+                            </select>
+                        </div>
+
+                        <div class="md:col-span-3">
+                            <select id="facility-filter" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm font-medium outline-none">
+                                <option value="all">All Facilities</option>
+                                <option value="hospital">Hospitals Only</option>
+                                <option value="clinic">Clinics &amp; Doctors</option>
+                                <option value="emergency">24/7 / Emergency</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="location-status-bar" class="hidden p-3 rounded-xl bg-[#eef8f9] dark:bg-[#133238] border border-[#cde6e9] dark:border-[#1e4d55] text-xs font-medium text-[#0e7c86] dark:text-[#5eead4] flex items-center justify-between gap-2">
+                        <span id="location-status-text"></span>
+                        <span id="results-count-pill" class="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#101b27] text-[#101828] dark:text-white font-bold tabular-nums"></span>
+                    </div>
+
+                    <div id="hospitals-error-banner" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium"></div>
+                </section>
+
+                <section id="hospitals-empty" class="bg-white dark:bg-[#101b27] rounded-2xl border border-dashed border-[#bfd5d8] dark:border-[#284056] p-12 text-center">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] flex items-center justify-center mb-4">
+                        <i data-lucide="map-pin" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-[#101828] dark:text-white">Share GPS or Search a City</h3>
+                    <p class="text-xs sm:text-sm text-[#475467] dark:text-[#b7c9d4] max-w-md mx-auto mt-1">
+                        Click <strong>Use Live GPS Location</strong> above (or enter your city/pincode) to find nearby hospitals, clinics, timings, and directions within 100 km.
                     </p>
-                </div>
+                </section>
 
-                <button id="use-gps-btn" class="shrink-0 inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#1b2a4a] to-[#0e7c86] hover:opacity-95 text-white font-semibold text-sm px-5 py-3 rounded-xl shadow-md shadow-[#0e7c86]/20 transition">
-                    <i data-lucide="crosshair" class="w-4 h-4"></i>
-                    <span>Use Live GPS Location</span>
-                </button>
-            </div>
-
-            <!-- Manual Search + Radius + Filters -->
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-[#dce9eb] dark:border-[#1f3347]">
-                <form id="manual-location-form" class="md:col-span-6 flex gap-2">
-                    <input type="text" id="manual-location-input" placeholder="Or enter city / area / pincode (e.g., Delhi, Mumbai, 110001)"
-                        class="flex-1 px-3.5 py-2.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm focus:ring-2 focus:ring-[#0e7c86] outline-none">
-                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#1b2a4a] text-white text-xs font-semibold hover:opacity-95 transition shrink-0">
-                        Search
-                    </button>
-                </form>
-
-                <div class="md:col-span-3">
-                    <select id="radius-select" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm font-medium outline-none">
-                        <option value="10">Within 10 km</option>
-                        <option value="25" selected>Within 25 km</option>
-                        <option value="50">Within 50 km</option>
-                        <option value="100">Within 100 km</option>
-                    </select>
-                </div>
-
-                <div class="md:col-span-3">
-                    <select id="facility-filter" class="w-full px-3.5 py-2.5 rounded-xl border border-[#dce9eb] dark:border-[#1f3347] bg-[#f5fafa] dark:bg-[#162434] text-sm font-medium outline-none">
-                        <option value="all">All Facilities</option>
-                        <option value="hospital">Hospitals Only</option>
-                        <option value="clinic">Clinics &amp; Doctors</option>
-                        <option value="emergency">24/7 / Emergency</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Status / Location Banner -->
-            <div id="location-status-bar" class="hidden p-3 rounded-xl bg-[#eef8f9] dark:bg-[#133238] border border-[#cde6e9] dark:border-[#1e4d55] text-xs font-medium text-[#0e7c86] dark:text-[#5eead4] flex items-center justify-between gap-2">
-                <span id="location-status-text"></span>
-                <span id="results-count-pill" class="px-2.5 py-0.5 rounded-full bg-white dark:bg-[#101b27] text-[#101828] dark:text-white font-bold tabular-nums"></span>
-            </div>
-
-            <div id="hospitals-error-banner" class="hidden p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium"></div>
-        </section>
-
-        <!-- Results Grid -->
-        <section id="hospitals-empty" class="bg-white dark:bg-[#101b27] rounded-2xl border border-dashed border-[#bfd5d8] dark:border-[#284056] p-12 text-center">
-            <div class="w-14 h-14 mx-auto rounded-2xl bg-[#eef8f9] dark:bg-[#133238] text-[#0e7c86] dark:text-[#5eead4] flex items-center justify-center mb-4">
-                <i data-lucide="map-pin" class="w-7 h-7"></i>
-            </div>
-            <h3 class="text-base font-bold text-[#101828] dark:text-white">Share GPS or Search a City</h3>
-            <p class="text-xs sm:text-sm text-[#475467] dark:text-[#b7c9d4] max-w-md mx-auto mt-1">
-                Click <strong>Use Live GPS Location</strong> above (or enter your city/pincode) to find nearby hospitals, clinics, timings, and directions within 100 km.
-            </p>
-        </section>
-
-        <section id="hospitals-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></section>
-    </main>
+                <section id="hospitals-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></section>
+            </main>
+        </div>
+    </div>
 
     <script src="config.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/api.js"></script>
     <script src="hospitals.js"></script>
 </body>
 </html>

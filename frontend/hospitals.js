@@ -39,8 +39,14 @@
         grid.innerHTML = "";
         document.getElementById("hospitals-empty").classList.add("hidden");
 
+        const slowNotice = setTimeout(() => {
+            if (countPill.textContent === "Loading...") {
+                statusText.textContent = `Waking server & searching within ${radiusKm} km of ${label}...`;
+            }
+        }, 4000);
+
         try {
-            const data = await Api.postJson("/nearby-hospitals", { lat, lon, radius_km: radiusKm }, 30000);
+            const data = await Api.postJson("/nearby-hospitals", { lat, lon, radius_km: radiusKm }, 55000);
             allHospitals = data.hospitals || [];
             statusText.textContent = `Showing facilities within ${radiusKm} km of ${label}`;
             renderHospitals();
@@ -48,6 +54,8 @@
         } catch (err) {
             showError(err.message || "Could not load nearby hospitals. Please try again.");
             countPill.textContent = "0 found";
+        } finally {
+            clearTimeout(slowNotice);
         }
     }
 
@@ -158,6 +166,15 @@
                             : "GPS unavailable — using approximate IP city location",
                         "info"
                     );
+                } else {
+                    LocationSvc.resolvePlaceName(loc.lat, loc.lon).then(place => {
+                        if (!place) return;
+                        const rk = document.getElementById("radius-select")?.value || 25;
+                        const st = document.getElementById("location-status-text");
+                        if (st && st.textContent.includes(String(loc.lat))) {
+                            st.textContent = `Showing facilities within ${rk} km of ${place} (Live GPS)`;
+                        }
+                    });
                 }
                 await fetchNearbyHospitals(loc.lat, loc.lon, loc.label);
             } catch (err) {

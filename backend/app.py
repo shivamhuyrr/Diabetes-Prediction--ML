@@ -554,9 +554,9 @@ def ip_location():
             if d.get("latitude") and d.get("longitude") else None,
         ),
         (
-            f"https://ipapi.co/{client_ip}/json/" if client_ip else "https://ipapi.co/json/",
-            lambda d: (float(d["latitude"]), float(d["longitude"]), ", ".join(p for p in [d.get("city"), d.get("region"), d.get("country_name")] if p))
-            if d.get("latitude") and d.get("longitude") and not d.get("error") else None,
+            f"https://ipwho.is/{client_ip}" if client_ip else "https://ipwho.is/",
+            lambda d: (float(d["latitude"]), float(d["longitude"]), ", ".join(p for p in [d.get("city"), d.get("region"), d.get("country")] if p))
+            if d.get("success") and d.get("latitude") is not None and d.get("longitude") is not None else None,
         ),
         (
             f"http://ip-api.com/json/{client_ip}" if client_ip else "http://ip-api.com/json/",

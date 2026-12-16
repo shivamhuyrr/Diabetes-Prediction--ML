@@ -650,8 +650,15 @@
         if (mode === "hospitals") currentHospitalCoords = { lat, lon, label };
         else currentDoctorCoords = { lat, lon, label };
 
+        const slowNotice = setTimeout(() => {
+            const st = document.getElementById(statusTextId);
+            if (st && document.getElementById(countId).textContent === "Loading...") {
+                st.textContent = `Waking server & searching within ${radiusKm} km of ${label}...`;
+            }
+        }, 4000);
+
         try {
-            const data = await Api.postJson("/nearby-hospitals", { lat, lon, radius_km: radiusKm }, 30000);
+            const data = await Api.postJson("/nearby-hospitals", { lat, lon, radius_km: radiusKm }, 55000);
             const items = data.hospitals || [];
             if (mode === "hospitals") {
                 cachedHospitals = items;
@@ -668,6 +675,8 @@
             errEl.classList.remove("hidden");
             document.getElementById(countId).textContent = "0 found";
             document.getElementById(gridId).innerHTML = "";
+        } finally {
+            clearTimeout(slowNotice);
         }
     }
 
@@ -714,6 +723,19 @@
                         : "GPS unavailable — using approximate IP city location",
                     "info"
                 );
+            } else {
+                // Non-blocking reverse geocode to replace raw coords with readable city/area
+                LocationSvc.resolvePlaceName(loc.lat, loc.lon).then(place => {
+                    if (!place) return;
+                    const nice = `${place} (Live GPS)`;
+                    const stId = mode === "hospitals" ? "hosp-status-text" : "doc-status-text";
+                    const rId = mode === "hospitals" ? "hosp-radius-select" : "doc-radius-select";
+                    const rk = document.getElementById(rId)?.value || 25;
+                    const el = document.getElementById(stId);
+                    if (el && el.textContent.includes(String(loc.lat))) {
+                        el.textContent = `Showing facilities within ${rk} km of ${nice}`;
+                    }
+                });
             }
             await fetchHospitalsForSection(loc.lat, loc.lon, loc.label, mode);
         } catch (err) {

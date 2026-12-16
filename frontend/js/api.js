@@ -15,7 +15,7 @@ window.SharnaApi = (function () {
         return (saved || getDefaultApiUrl()).replace(/\/+$/, "");
     }
 
-    async function postJson(path, body, timeoutMs = 30000) {
+    async function postJson(path, body, timeoutMs = 55000) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
@@ -33,7 +33,7 @@ window.SharnaApi = (function () {
         }
     }
 
-    async function getJson(path, timeoutMs = 15000) {
+    async function getJson(path, timeoutMs = 45000) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {

@@ -512,25 +512,72 @@ def geocode_location():
         return jsonify({"error": f"Geocoding failed: {str(e)}"}), 502
 
 
+@app.route("/reverse-geocode", methods=["POST"])
+def reverse_geocode():
+    """Convert GPS latitude/longitude into a readable area/city name via Nominatim."""
+    try:
+        data = request.get_json(silent=True) or {}
+        lat = float(data["lat"])
+        lon = float(data["lon"])
+        resp = requests.get(
+            "https://nominatim.openstreetmap.org/reverse",
+            params={"lat": lat, "lon": lon, "format": "jsonv2"},
+            headers={"User-Agent": "SharnaHealthcare/1.0"},
+            timeout=8,
+        )
+        resp.raise_for_status()
+        item = resp.json()
+        addr = item.get("address") or {}
+        parts = [
+            addr.get("suburb") or addr.get("neighbourhood") or addr.get("road"),
+            addr.get("city") or addr.get("town") or addr.get("village") or addr.get("state_district"),
+            addr.get("state"),
+        ]
+        label = ", ".join(p for p in parts if p) or item.get("display_name", f"{lat}, {lon}")
+        return jsonify({"label": label})
+    except Exception:
+        return jsonify({"label": ""}), 200
+
+
 @app.route("/ip-location", methods=["GET"])
 def ip_location():
-    """Fallback approximate geolocation based on caller IP when browser GPS is unavailable."""
-    try:
-        forwarded = request.headers.get("X-Forwarded-For", "")
-        client_ip = forwarded.split(",")[0].strip() if forwarded else ""
-        url = f"https://ipwho.is/{client_ip}" if client_ip else "https://ipwho.is/"
-        resp = requests.get(url, headers={"User-Agent": "SharnaHealthcare/1.0"}, timeout=6)
-        data = resp.json()
-        if data.get("success") and data.get("latitude") is not None and data.get("longitude") is not None:
-            city = ", ".join(p for p in [data.get("city"), data.get("region"), data.get("country")] if p)
-            return jsonify({
-                "lat": float(data["latitude"]),
-                "lon": float(data["longitude"]),
-                "label": city or "Approximate IP Location",
-            })
-        return jsonify({"error": "IP geolocation unavailable"}), 502
-    except Exception as e:
-        return jsonify({"error": f"IP geolocation failed: {str(e)}"}), 502
+    """Fallback approximate geolocation based on caller IP across multiple providers."""
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    client_ip = forwarded.split(",")[0].strip() if forwarded else ""
+    if client_ip.startswith(("127.", "10.", "192.168.", "::1")):
+        client_ip = ""
+
+    providers = [
+        (
+            f"https://get.geojs.io/v1/ip/geo/{client_ip}.json" if client_ip else "https://get.geojs.io/v1/ip/geo.json",
+            lambda d: (float(d["latitude"]), float(d["longitude"]), ", ".join(p for p in [d.get("city"), d.get("region"), d.get("country")] if p))
+            if d.get("latitude") and d.get("longitude") else None,
+        ),
+        (
+            f"https://ipapi.co/{client_ip}/json/" if client_ip else "https://ipapi.co/json/",
+            lambda d: (float(d["latitude"]), float(d["longitude"]), ", ".join(p for p in [d.get("city"), d.get("region"), d.get("country_name")] if p))
+            if d.get("latitude") and d.get("longitude") and not d.get("error") else None,
+        ),
+        (
+            f"http://ip-api.com/json/{client_ip}" if client_ip else "http://ip-api.com/json/",
+            lambda d: (float(d["lat"]), float(d["lon"]), ", ".join(p for p in [d.get("city"), d.get("regionName"), d.get("country")] if p))
+            if d.get("status") == "success" and d.get("lat") is not None else None,
+        ),
+    ]
+
+    for url, parser in providers:
+        try:
+            resp = requests.get(url, headers={"User-Agent": "SharnaHealthcare/1.0"}, timeout=6)
+            if resp.status_code != 200:
+                continue
+            parsed = parser(resp.json())
+            if parsed:
+                lat, lon, label = parsed
+                return jsonify({"lat": lat, "lon": lon, "label": label or "Approximate IP Location"})
+        except Exception:
+            continue
+
+    return jsonify({"error": "IP geolocation unavailable"}), 502
 
 
 def _fetch_nominatim_facilities(lat: float, lon: float, radius_km: float) -> List[Dict[str, Any]]:

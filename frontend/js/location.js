@@ -1,52 +1,92 @@
-// Sharna Healthcare — Smart GPS + IP Location & Interactive Map
+// Sharna Healthcare — Smart GPS + Reverse Geocode + Multi-Provider IP Fallback & Map
 
 window.SharnaLocation = (function () {
     const maps = {};
 
+    async function getPermissionState() {
+        if (!navigator.permissions || !navigator.permissions.query) return "prompt";
+        try {
+            const res = await navigator.permissions.query({ name: "geolocation" });
+            return res.state || "prompt";
+        } catch {
+            return "prompt";
+        }
+    }
+
+    async function reverseGeocodeLabel(lat, lon) {
+        try {
+            const res = await window.SharnaApi.postJson("/reverse-geocode", { lat, lon }, 6000);
+            if (res && res.label) return res.label;
+        } catch {}
+        return `${lat}, ${lon}`;
+    }
+
+    async function detectViaIp(reason) {
+        const clientProviders = [
+            {
+                url: "https://get.geojs.io/v1/ip/geo.json",
+                parse: d => d && d.latitude && d.longitude
+                    ? { lat: Number(d.latitude), lon: Number(d.longitude), city: [d.city, d.region].filter(Boolean).join(", ") }
+                    : null
+            },
+            {
+                url: "https://ipapi.co/json/",
+                parse: d => d && !d.error && d.latitude && d.longitude
+                    ? { lat: Number(d.latitude), lon: Number(d.longitude), city: [d.city, d.region].filter(Boolean).join(", ") }
+                    : null
+            }
+        ];
+
+        for (const p of clientProviders) {
+            try {
+                const res = await fetch(p.url);
+                if (!res.ok) continue;
+                const parsed = p.parse(await res.json());
+                if (parsed) {
+                    return {
+                        lat: parsed.lat,
+                        lon: parsed.lon,
+                        label: `${parsed.city || "Current Area"} (Approx. IP)`,
+                        method: "ip",
+                        reason
+                    };
+                }
+            } catch {}
+        }
+
+        const backendIp = await window.SharnaApi.getJson("/ip-location", 10000);
+        return {
+            lat: backendIp.lat,
+            lon: backendIp.lon,
+            label: `${backendIp.label} (Approx. IP)`,
+            method: "ip",
+            reason
+        };
+    }
+
     async function detectLocation() {
-        // 1. Try browser geolocation with fast Wi-Fi/Network accuracy
-        if (navigator.geolocation) {
+        const permState = await getPermissionState();
+
+        if (navigator.geolocation && permState !== "denied") {
             try {
                 const pos = await new Promise((resolve, reject) => {
                     navigator.geolocation.getCurrentPosition(resolve, reject, {
                         enableHighAccuracy: false,
-                        timeout: 6000,
-                        maximumAge: 120000
+                        timeout: 15000,
+                        maximumAge: 60000
                     });
                 });
                 const lat = Number(pos.coords.latitude.toFixed(5));
                 const lon = Number(pos.coords.longitude.toFixed(5));
-                return { lat, lon, label: `Live GPS (${lat}, ${lon})`, method: "gps" };
-            } catch {
-                // Continue silently to IP fallback
+                const place = await reverseGeocodeLabel(lat, lon);
+                return { lat, lon, label: `${place} (Live GPS)`, method: "gps" };
+            } catch (err) {
+                const reason = err && err.code === 1 ? "denied" : "unavailable";
+                return await detectViaIp(reason);
             }
         }
 
-        // 2. Client-side IP geolocation fallback
-        try {
-            const res = await fetch("https://ipwho.is/");
-            const data = await res.json();
-            if (data && data.success && data.latitude && data.longitude) {
-                const city = [data.city, data.region].filter(Boolean).join(", ");
-                return {
-                    lat: Number(data.latitude),
-                    lon: Number(data.longitude),
-                    label: city ? `${city} (Approx. IP Location)` : "Approximate IP Location",
-                    method: "ip"
-                };
-            }
-        } catch {
-            // Try backend IP fallback next
-        }
-
-        // 3. Backend IP geolocation fallback
-        const backendIp = await window.SharnaApi.getJson("/ip-location", 8000);
-        return {
-            lat: backendIp.lat,
-            lon: backendIp.lon,
-            label: `${backendIp.label} (Approx. IP Location)`,
-            method: "ip"
-        };
+        return await detectViaIp(permState === "denied" ? "denied" : "unsupported");
     }
 
     function renderMap(containerId, center, facilities) {

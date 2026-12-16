@@ -708,7 +708,12 @@
         try {
             const loc = await LocationSvc.detectLocation();
             if (loc.method === "ip") {
-                Storage.showToast("Using approximate IP city location", "info");
+                Storage.showToast(
+                    loc.reason === "denied"
+                        ? "GPS blocked in browser — using approximate IP city. Allow location in address bar for exact GPS."
+                        : "GPS unavailable — using approximate IP city location",
+                    "info"
+                );
             }
             await fetchHospitalsForSection(loc.lat, loc.lon, loc.label, mode);
         } catch (err) {

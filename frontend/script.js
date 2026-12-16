@@ -1,4 +1,4 @@
-// DiaCare Clinical Frontend Logic
+// Sharna Healthcare Frontend Logic
 
 const STORAGE_KEYS = {
     API_URL: "diacare_api_url",
@@ -539,7 +539,7 @@ function resetChatWelcome() {
                 <i data-lucide="bot" class="w-3.5 h-3.5"></i>
             </div>
             <div class="bg-white dark:bg-[#101b27] border border-[#dce9eb] dark:border-[#1f3347] rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs sm:text-sm text-[#101828] dark:text-slate-200 shadow-sm">
-                Hi! I'm <strong>DiaCare AI</strong>. Ask me about your screening result, symptoms, nutrition, or what lab tests to discuss with a doctor.
+                Hi! I'm <strong>Sharna Healthcare AI</strong>. Ask me about your screening result, symptoms, nutrition, or what lab tests to discuss with a doctor.
             </div>
         </div>
     `;
@@ -836,7 +836,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!lastPrediction || !lastPatientData) return;
         const prob = (lastPrediction.confidence_scores.Diabetic * 100).toFixed(1);
         const summary = [
-            `DiaCare Clinical Screening Summary`,
+            `Sharna Healthcare Screening Summary`,
             `Outcome: ${lastPrediction.prediction_label} (${prob}% Risk, ${lastPrediction.risk_tier} Tier)`,
             `Recommendations: ${(lastPrediction.recommendations || []).join(" | ")}`
         ].join("\n");

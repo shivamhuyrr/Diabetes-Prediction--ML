@@ -186,7 +186,7 @@ CORS(app, resources={r"/*": {"origins": origins}})
 @app.route("/", methods=["GET"])
 def home():
     return jsonify({
-        "service": "DiaCare Diabetes Prediction & AI Health API",
+        "service": "Sharna Healthcare — Diabetes Prediction & AI Health API",
         "status": "online",
         "endpoints": {
             "GET /health": "Service health check",

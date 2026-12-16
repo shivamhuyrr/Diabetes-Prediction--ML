@@ -1,6 +1,6 @@
-# 🩺 DiaCare AI — Diabetes Risk Prediction & Health Assistant
+# 🩺 Sharna Healthcare — Diabetes Risk Prediction & Health Assistant
 
-A full-stack Machine Learning web application that predicts diabetes risk using an **XGBoost** scikit-learn pipeline, provides clinical factor-by-factor explainability, interactive dataset analytics, assessment history, and a context-aware **DiaCare AI Chatbot**.
+A full-stack Machine Learning web application that predicts diabetes risk using an **XGBoost** scikit-learn pipeline, provides clinical factor-by-factor explainability, interactive dataset analytics, assessment history, and a context-aware **Sharna Healthcare AI Chatbot**.
 
 - **Frontend:** Static HTML/Tailwind CSS/JavaScript + Chart.js (ready for **Vercel**)
 - **Backend:** Flask REST API + Gunicorn (ready for **Render**)
@@ -11,7 +11,7 @@ A full-stack Machine Learning web application that predicts diabetes risk using 
 
 - **ML Risk Prediction (`/predict`)**: Uses the trained `diabetes_pipeline.joblib` (`SimpleImputer` → `StandardScaler` → `XGBoostClassifier`) with input validation, probability gauge, and risk tier (`Low`, `Moderate`, `High`, `Very High`).
 - **Clinical Explainability**: Feature-by-feature status breakdown (`Normal`, `Borderline`, `Elevated`, `High`), XGBoost feature weights chart, and personalized next-step recommendations.
-- **DiaCare AI Chatbot (`/chat`)**: Context-aware floating assistant that links to your latest prediction and inputs. Works out-of-the-box with a built-in clinical knowledge engine, and optionally upgrades to **Google Gemini** (`GEMINI_API_KEY`) or **OpenAI** (`OPENAI_API_KEY`) when configured on Render.
+- **Sharna Healthcare AI Chatbot (`/chat`)**: Context-aware floating assistant that links to your latest prediction and inputs. Works out-of-the-box with a built-in clinical knowledge engine, and optionally upgrades to **Google Gemini** (`GEMINI_API_KEY`) or **OpenAI** (`OPENAI_API_KEY`) when configured on Render.
 - **Dataset & Model Insights (`/dataset-stats`)**: Interactive charts comparing Diabetic vs. Non-Diabetic averages across the Pima Indians Diabetes Dataset (768 records).
 - **Productivity Tools**: 1-click Sample Profiles (`Low Risk`, `Borderline`, `High Risk`), inline BMI Calculator, local browser Assessment History, Print/Save PDF report, and live Backend API status/config modal.
 

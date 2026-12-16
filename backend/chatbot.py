@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional
 import requests
 
 
-SYSTEM_PROMPT = """You are DiaCare AI, a helpful, empathetic, and evidence-based diabetes & metabolic health assistant embedded inside a Diabetes Risk Prediction web app.
+SYSTEM_PROMPT = """You are Sharna Healthcare AI, a helpful, empathetic, and evidence-based diabetes & metabolic health assistant embedded inside the Sharna Healthcare Diabetes Risk Prediction web app.
 Your role:
 1. Explain the user's diabetes prediction results, risk tier, and individual health metrics (Glucose, BMI, Blood Pressure, Insulin, Age, Pregnancies, Skin Thickness, Diabetes Pedigree Function) in clear, plain language.
 2. Provide general, evidence-based educational information on diabetes prevention, nutrition, physical activity, screening tests (Fasting Glucose, OGTT, HbA1c), and risk factors.
@@ -121,7 +121,7 @@ def _rule_based_reply(
     # 1. Greetings
     if re.fullmatch(r"(hi|hello|hey|good morning|good evening|good afternoon|greetings)[!. ]*", q):
         intro = (
-            "Hello! I'm **DiaCare AI**, your diabetes & metabolic health assistant.\n\n"
+            "Hello! I'm **Sharna Healthcare AI**, your diabetes & metabolic health assistant.\n\n"
             "I can help you:\n"
             "- Interpret your prediction score and individual health metrics\n"
             "- Explain normal vs. elevated ranges for Glucose, BMI, and Blood Pressure\n"
